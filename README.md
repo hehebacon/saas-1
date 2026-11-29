@@ -38,7 +38,7 @@ The UI can be previewed locally, but authentication requires the Cloudflare Page
 bash build.sh build
 ```
 
-The static assets are generated in `dist/`. This command does not create Cloudflare resources unless `AUTO_SETUP_D1=1` is set.
+The static assets are generated in `dist/`. When Wrangler is authenticated, this command automatically creates/binds D1 and applies pending migrations. Without Cloudflare authentication it skips D1 for local-only builds. Set `AUTO_SETUP_D1=0` to explicitly skip D1, or `AUTO_SETUP_D1=1` to require setup.
 
 ## Deploy — automatic D1 setup
 
