@@ -42,6 +42,8 @@ The static assets are generated in `dist/`. When Wrangler is authenticated, this
 
 ## Deploy — automatic D1 setup
 
+The existing D1 database is configured as `robotichub` with ID `ff7a2fd1-7487-41e4-b731-9065a968f8f4`; the deploy script reuses this binding and applies pending migrations.
+
 1. Authenticate once: `npx wrangler login`.
 2. Run:
 
@@ -50,7 +52,7 @@ bash build.sh deploy
 ```
 
 The deploy command automatically:
-1. Creates the D1 database named `robotics-hub-db` if no database ID is configured.
+1. Creates the D1 database named `robotichub` if no database ID is configured.
 2. Writes the `DB` binding and database ID into `wrangler.toml`.
 3. Applies pending SQL migrations from `migrations/`.
 4. Installs dependencies, type-checks and builds the frontend.
@@ -58,7 +60,7 @@ The deploy command automatically:
 
 Optional environment variables:
 
-- `CF_D1_DATABASE_NAME`: database name (default `robotics-hub-db`).
+- `CF_D1_DATABASE_NAME`: database name (default `robotichub`).
 - `CF_D1_DATABASE_ID`: reuse an existing D1 database ID instead of creating a new one.
 - `CF_PAGES_PROJECT`: Pages project name (default `robotics-hub`).
 
