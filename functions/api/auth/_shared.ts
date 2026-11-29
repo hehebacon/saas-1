@@ -13,10 +13,10 @@ export const SESSION_COOKIE = 'rh_session'
 export const SESSION_SECONDS = 60 * 60 * 24 * 30
 
 export function json(data: unknown, status = 200, headers: HeadersInit = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
-  })
+  const responseHeaders = new Headers(headers)
+  responseHeaders.set('content-type', 'application/json; charset=utf-8')
+  responseHeaders.set('cache-control', 'no-store')
+  return new Response(JSON.stringify(data), { status, headers: responseHeaders })
 }
 
 export function database(context: AuthContext): D1Database | null {
