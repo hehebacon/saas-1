@@ -2,10 +2,7 @@ name = "robotics-hub"
 compatibility_date = "2026-11-29"
 pages_build_output_dir = "./dist"
 
-# D1 is optional in this MVP. After running ./build.sh d1-create,
-# copy the returned database_id below and uncomment the binding.
-#
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "robotics-hub-db"
-# database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+[[d1_databases]]
+binding = "DB"
+database_name = "robotichub"
+database_id = "ff7a2fd1-7487-41e4-b731-9065a968f8f4"
