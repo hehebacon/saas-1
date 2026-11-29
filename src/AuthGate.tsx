@@ -5,6 +5,17 @@ import App from './App'
 type User = { id: string; email: string; name: string }
 type AuthMode = 'login' | 'signup'
 
+async function readApiResponse(response: Response): Promise<{ user?: User; error?: string }> {
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!contentType.includes('application/json')) {
+    const hint = response.status === 404
+      ? 'API đăng nhập chưa được triển khai (404). Kiểm tra thư mục functions/api/auth trên Cloudflare Pages.'
+      : `Máy chủ trả về HTML thay vì JSON (HTTP ${response.status}). Kiểm tra Pages Functions và URL triển khai.`
+    throw new Error(hint)
+  }
+  return await response.json() as { user?: User; error?: string }
+}
+
 export default function AuthGate() {
   const [user, setUser] = useState<User | null>(null)
   const [checking, setChecking] = useState(true)
@@ -37,7 +48,7 @@ export default function AuthGate() {
         credentials: 'include',
         body: JSON.stringify({ name, email, password }),
       })
-      const data = await response.json() as { user?: User; error?: string }
+      const data = await readApiResponse(response)
       if (!response.ok || !data.user) throw new Error(data.error || 'Không thể xác thực tài khoản.')
       setUser(data.user)
       setPassword('')
