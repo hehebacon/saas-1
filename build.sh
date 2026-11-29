@@ -20,7 +20,7 @@ Environment:
   CF_D1_DATABASE_NAME   D1 database name (default: robotics-hub-db)
   CF_D1_DATABASE_ID     Reuse an existing D1 database ID
   CF_PAGES_PROJECT      Pages project name (default: robotics-hub)
-  AUTO_SETUP_D1=1       Also configure D1 during "build"
+  AUTO_SETUP_D1=0       Disable automatic D1 setup during "build"
 Cloudflare authentication: npx wrangler login
 EOF
 }
@@ -74,7 +74,14 @@ migrate_d1() {
 case "${1:-build}" in
   install) npm install ;;
   build)
-    if [[ "${AUTO_SETUP_D1:-0}" == "1" ]]; then migrate_d1; fi
+    if [[ "${AUTO_SETUP_D1:-auto}" == "1" ]]; then
+      migrate_d1
+    elif [[ "${AUTO_SETUP_D1:-auto}" == "auto" ]] && npx wrangler whoami >/dev/null 2>&1; then
+      migrate_d1
+    else
+      echo "Cloudflare login not detected; skipping D1 setup for local build."
+      echo "Run 'npx wrangler login' then 'bash build.sh d1-setup' to create it."
+    fi
     npm install
     npm run typecheck
     npm run build
