@@ -75,15 +75,15 @@ case "${1:-build}" in
   install) npm install ;;
   build)
     npm install
-    if [[ "${AUTO_SETUP_D1:-0}" == "1" ]]; then
+    if [[ "${AUTO_SETUP_D1:-0}" == "1" || -n "${CLOUDFLARE_API_TOKEN:-}" ]]; then
       if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
-        echo "AUTO_SETUP_D1=1 requires CLOUDFLARE_API_TOKEN in CI, or 'npx wrangler login' locally."
+        echo "AUTO_SETUP_D1=1 requires CLOUDFLARE_API_TOKEN in CI."
         exit 1
       fi
       migrate_d1
     else
-      echo "Skipping remote D1 setup during Pages build."
-      echo "Run 'bash build.sh d1-setup' separately with Cloudflare authentication to apply migrations."
+      echo "Skipping remote D1 migrations: CLOUDFLARE_API_TOKEN is not configured."
+      echo "Add CLOUDFLARE_API_TOKEN to Cloudflare Pages environment variables to enable automatic migrations."
     fi
     npm run typecheck
     npm run build
