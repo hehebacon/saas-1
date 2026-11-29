@@ -74,6 +74,7 @@ migrate_d1() {
 case "${1:-build}" in
   install) npm install ;;
   build)
+    npm install
     if [[ "${AUTO_SETUP_D1:-auto}" == "1" ]]; then
       migrate_d1
     elif [[ "${AUTO_SETUP_D1:-auto}" == "auto" ]] && npx wrangler whoami >/dev/null 2>&1; then
@@ -82,16 +83,15 @@ case "${1:-build}" in
       echo "Cloudflare login not detected; skipping D1 setup for local build."
       echo "Run 'npx wrangler login' then 'bash build.sh d1-setup' to create it."
     fi
-    npm install
     npm run typecheck
     npm run build
     ;;
   dev) npm run dev ;;
   preview) npm run preview ;;
-  d1-setup|d1-create|d1-migrate) migrate_d1 ;;
+  d1-setup|d1-create|d1-migrate) npm install; migrate_d1 ;;
   deploy)
-    migrate_d1
     npm install
+    migrate_d1
     npm run typecheck
     npm run build
     npx wrangler pages deploy dist --project-name "$PAGES_PROJECT"
