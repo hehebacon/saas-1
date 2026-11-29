@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Activity, ArrowDownToLine, ArrowRight, Blocks, Bot, Box, Check, ChevronDown, CircleHelp, Code2, Cpu, CreditCard, Cuboid, FileCode2, FolderKanban, Gauge, GitFork, Grid2X2, Layers3, LifeBuoy, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Wallet, X, Zap } from 'lucide-react'
+import { Activity, ArrowDownToLine, ArrowRight, Blocks, Bot, Check, ChevronDown, CircleHelp, Code2, Cpu, CreditCard, Cuboid, FileCode2, FolderKanban, GitFork, Grid2X2, Layers3, LifeBuoy, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Wallet, X, Zap } from 'lucide-react'
 
 type Part = { id: string; name: string; type: string; maker: string; price: number; voltage: string; interface: string; stock: string }
 const parts: Part[] = [
