@@ -40,7 +40,7 @@ void loop() {
   motor.runToPosition();
 }`
 
-function App() {
+function App({ user, onLogout }: { user: { name: string; email: string }; onLogout: () => void }) {
   const [page, setPage] = useState('overview')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('Tất cả')
@@ -75,7 +75,7 @@ function App() {
       <div className="brand"><div className="brand-mark"><Bot size={22}/></div><div><b>robotics<span>hub</span></b><small>BUILD · TEST · SHARE</small></div><button className="mobile-close icon-btn" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
       <button className="workspace-switch"><div className="workspace-avatar">H</div><span><b>Maker workspace</b><small>Free plan</small></span><ChevronDown size={15}/></button>
       {nav.map(section => <div className="nav-section" key={section.group}><div className="nav-label">{section.group}</div>{section.items.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => {setPage(item.id);setMobileNav(false)}}><item.icon size={17}/><span>{item.label}</span>{item.id === 'funding' && <span className="soon">BETA</span>}</button>)}</div>)}
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><LifeBuoy size={17}/></div><b>Cần trợ giúp?</b><p>Khám phá hướng dẫn để bắt đầu dự án đầu tiên.</p><button onClick={() => notify('Tài liệu hướng dẫn sẽ được bổ sung trong bản tiếp theo.')}>Mở tài liệu <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => notify('Cài đặt workspace đang được phát triển.')}><Settings2 size={17}/> Cài đặt</button><div className="profile"><div className="profile-avatar">M</div><span><b>Maker</b><small>maker@example.com</small></span><MoreHorizontal size={18}/></div></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><LifeBuoy size={17}/></div><b>Cần trợ giúp?</b><p>Khám phá hướng dẫn để bắt đầu dự án đầu tiên.</p><button onClick={() => notify('Tài liệu hướng dẫn sẽ được bổ sung trong bản tiếp theo.')}>Mở tài liệu <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => notify('Cài đặt workspace đang được phát triển.')}><Settings2 size={17}/> Cài đặt</button><div className="profile"><div className="profile-avatar">M</div><span><b>{user.name}</b><small>{user.email}</small></span><button className="logout-btn" onClick={onLogout} title="Đăng xuất">Đăng xuất</button></div></div>
     </aside>
     {mobileNav && <div className="scrim" onClick={() => setMobileNav(false)} />}
     <main className="main-area">
