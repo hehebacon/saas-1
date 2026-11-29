@@ -23,8 +23,8 @@ All component specifications and prices are sample data. Verify manufacturer dat
 ## Local development
 
 ```bash
-./build.sh install
-./build.sh dev
+bash build.sh install
+bash build.sh dev
 ```
 
 Open the local URL printed by Vite.
@@ -32,7 +32,7 @@ Open the local URL printed by Vite.
 ## Production build
 
 ```bash
-./build.sh build
+bash build.sh build
 ```
 
 The static site is generated in `dist/`.
@@ -41,7 +41,7 @@ The static site is generated in `dist/`.
 
 1. Authenticate Wrangler: `npx wrangler login`.
 2. Create a Pages project named `robotics-hub` in the Cloudflare dashboard, or set `CF_PAGES_PROJECT` to an existing project.
-3. Run `./build.sh deploy`.
+3. Run `bash build.sh deploy`.
 
 Build settings if configuring Pages from the Git repository:
 - Build command: `npm run build`
@@ -53,13 +53,13 @@ Build settings if configuring Pages from the Git repository:
 D1 is intentionally not required for the current front-end prototype. The SQL schema is provided for the next persistence milestone.
 
 ```bash
-./build.sh d1-create
+bash build.sh d1-create
 ```
 
 Copy the returned database ID into `wrangler.toml`, uncomment the `[[d1_databases]]` binding, then run:
 
 ```bash
-./build.sh d1-migrate
+bash build.sh d1-migrate
 ```
 
 The current UI does not yet read/write D1; browser-local project/code state is temporary and device-specific. Add authenticated API routes and ownership checks before persisting user data.
