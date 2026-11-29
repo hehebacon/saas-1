@@ -19,8 +19,10 @@ export const onRequestPost: PagesFunction = async context => {
   try {
     await db.prepare('INSERT INTO users (id, email, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)')
       .bind(id, email, name, hash, salt).run()
-  } catch {
-    return json({ error: 'Email này đã được đăng ký.' }, 409)
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : ''
+    if (message.toLowerCase().includes('unique')) return json({ error: 'Email này đã được đăng ký.' }, 409)
+    return json({ error: 'Không thể tạo tài khoản lúc này.' }, 500)
   }
 
   const token = await createSession(db, id)
