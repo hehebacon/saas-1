@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Activity, ArrowDownToLine, ArrowRight, Blocks, Bot, Check, ChevronDown, CircleHelp, Code2, Cpu, CreditCard, Cuboid, FileCode2, FolderKanban, GitFork, Grid2X2, Layers3, LifeBuoy, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Wallet, X, Zap } from 'lucide-react'
 
 type Part = { id: string; name: string; type: string; maker: string; price: number; voltage: string; interface: string; stock: string }
@@ -101,7 +101,7 @@ function App() {
   </div>
 }
 
-function Stat({icon,label,value,note,color}:{icon:React.ReactNode;label:string;value:string;note:string;color:string}) { return <div className="stat-card"><div className={`stat-icon ${color}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div> }
-function PageTitle({eyebrow,title,desc,action}:{eyebrow:string;title:string;desc:string;action?:React.ReactNode}) { return <div className="page-title"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{desc}</p></div>{action}</div> }
-function QuickLink({icon,title,desc,onClick}:{icon:React.ReactNode;title:string;desc:string;onClick:()=>void}) { return <button className="quick-link" onClick={onClick}><span className="quick-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span><ArrowRight size={15}/></button> }
+function Stat({icon,label,value,note,color}:{icon:ReactNode;label:string;value:string;note:string;color:string}) { return <div className="stat-card"><div className={`stat-icon ${color}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div> }
+function PageTitle({eyebrow,title,desc,action}:{eyebrow:string;title:string;desc:string;action?:ReactNode}) { return <div className="page-title"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{desc}</p></div>{action}</div> }
+function QuickLink({icon,title,desc,onClick}:{icon:ReactNode;title:string;desc:string;onClick:()=>void}) { return <button className="quick-link" onClick={onClick}><span className="quick-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span><ArrowRight size={15}/></button> }
 export default App
