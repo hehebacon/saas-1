@@ -10,7 +10,7 @@ Robotics Hub · build helper
 
 Usage:
   ./build.sh install       Install dependencies
-  ./build.sh build         Type-check and create dist/
+  ./build.sh build         Install, type-check and create dist/
   ./build.sh dev           Start local development server
   ./build.sh preview       Preview the production build
   ./build.sh d1-create     Create a Cloudflare D1 database
@@ -20,7 +20,6 @@ Usage:
 Environment:
   CF_D1_DATABASE_NAME   D1 database name (default: robotics-hub-db)
   CF_PAGES_PROJECT      Pages project name (default: robotics-hub)
-  CLOUDFLARE_ACCOUNT_ID Optional; configure Wrangler login or CLOUDFLARE_API_TOKEN.
 EOF
 }
 
@@ -30,7 +29,7 @@ case "$command" in
     npm install
     ;;
   build)
-    npm ci
+    npm install
     npm run typecheck
     npm run build
     ;;
@@ -47,7 +46,7 @@ case "$command" in
     npx wrangler d1 migrations apply "${CF_D1_DATABASE_NAME:-robotics-hub-db}" --remote
     ;;
   deploy)
-    npm ci
+    npm install
     npm run typecheck
     npm run build
     npx wrangler pages deploy dist --project-name "${CF_PAGES_PROJECT:-robotics-hub}"
