@@ -38,7 +38,7 @@ The UI can be previewed locally, but authentication requires the Cloudflare Page
 bash build.sh build
 ```
 
-The static assets are generated in `dist/`. When Wrangler is authenticated, this command automatically creates/binds D1 and applies pending migrations. Without Cloudflare authentication it skips D1 for local-only builds. Set `AUTO_SETUP_D1=0` to explicitly skip D1, or `AUTO_SETUP_D1=1` to require setup.
+The static assets are generated in `dist/`. This command intentionally does not contact Cloudflare or run remote migrations, so it works in Cloudflare Pages CI without exposing an API token. Run `bash build.sh d1-setup` separately from an authenticated terminal to create/configure D1 and apply migrations. Only set `AUTO_SETUP_D1=1` when you deliberately want the build command to run remote migrations and have configured Cloudflare authentication.
 
 ## Deploy — automatic D1 setup
 
@@ -52,11 +52,12 @@ bash build.sh deploy
 ```
 
 The deploy command automatically:
-1. Creates the D1 database named `robotichub` if no database ID is configured.
-2. Writes the `DB` binding and database ID into `wrangler.toml`.
-3. Applies pending SQL migrations from `migrations/`.
-4. Installs dependencies, type-checks and builds the frontend.
-5. Deploys the site and Pages Functions to Cloudflare Pages.
+1. Reuses the configured D1 database named `robotichub`.
+2. Applies pending SQL migrations from `migrations/`.
+3. Installs dependencies, type-checks and builds the frontend.
+4. Deploys the site and Pages Functions to Cloudflare Pages.
+
+For a Git-connected Cloudflare Pages build, use `bash build.sh build`; apply migrations separately with `bash build.sh d1-setup` from an authenticated terminal. Do not put a Cloudflare API token in source code or commit it to GitHub.
 
 Optional environment variables:
 
