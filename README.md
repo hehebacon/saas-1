@@ -1,10 +1,13 @@
 # Robotics Hub MVP
 
-A maker-focused robotics workspace prototype: projects, a sample component library, a draft BOM/compatibility checklist, CAD concept preview, firmware editor, and early marketplace/funding surfaces.
+A maker-focused robotics workspace prototype with account sign-in, projects, a sample component library, a draft BOM/compatibility checklist, CAD concept preview, firmware editor, and early marketplace/funding surfaces.
 
 ## Current scope
 
-- **Dashboard & projects:** create projects in the current browser session.
+- **Accounts:** email/password sign-up, sign-in, session lookup and sign-out using Cloudflare Pages Functions + D1.
+- **Sessions:** random opaque session token in an HttpOnly, Secure, SameSite=Lax cookie; only its SHA-256 hash is stored in D1.
+- **Passwords:** PBKDF2-HMAC-SHA-256 with a unique random salt (120,000 iterations). Minimum 10 characters.
+- **Dashboard & projects:** create projects in the current browser session. Project persistence/ownership APIs are a later milestone.
 - **Component library:** search/filter six sample components, add/remove them from a draft BOM, and see an indicative total.
 - **Compatibility checklist:** basic demo rules only. Missing data is shown as unverified rather than treated as a pass.
 - **CAD Studio:** illustrative assembly preview, not a parametric CAD kernel or an exportable engineering model.
@@ -18,7 +21,7 @@ All component specifications and prices are sample data. Verify manufacturer dat
 
 - Node.js 20+
 - npm
-- Optional: Cloudflare account and Wrangler authentication for deployment/D1.
+- Cloudflare account, Wrangler authentication and permission to create D1 databases for deployment.
 
 ## Local development
 
@@ -27,7 +30,7 @@ bash build.sh install
 bash build.sh dev
 ```
 
-Open the local URL printed by Vite.
+The UI can be previewed locally, but authentication requires the Cloudflare Pages Functions runtime and a configured D1 database. For a local end-to-end auth test, use `npx wrangler pages dev dist` after building and configuring a local/remote D1 binding.
 
 ## Production build
 
@@ -35,40 +38,47 @@ Open the local URL printed by Vite.
 bash build.sh build
 ```
 
-The static site is generated in `dist/`.
+The static assets are generated in `dist/`. This command does not create Cloudflare resources unless `AUTO_SETUP_D1=1` is set.
 
-## Deploy to Cloudflare Pages
+## Deploy — automatic D1 setup
 
-1. Authenticate Wrangler: `npx wrangler login`.
-2. Create a Pages project named `robotics-hub` in the Cloudflare dashboard, or set `CF_PAGES_PROJECT` to an existing project.
-3. Run `bash build.sh deploy`.
-
-Build settings if configuring Pages from the Git repository:
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Node version: 20+
-
-## Optional D1 setup
-
-D1 is intentionally not required for the current front-end prototype. The SQL schema is provided for the next persistence milestone.
+1. Authenticate once: `npx wrangler login`.
+2. Run:
 
 ```bash
-bash build.sh d1-create
+bash build.sh deploy
 ```
 
-Copy the returned database ID into `wrangler.toml`, uncomment the `[[d1_databases]]` binding, then run:
+The deploy command automatically:
+1. Creates the D1 database named `robotics-hub-db` if no database ID is configured.
+2. Writes the `DB` binding and database ID into `wrangler.toml`.
+3. Applies pending SQL migrations from `migrations/`.
+4. Installs dependencies, type-checks and builds the frontend.
+5. Deploys the site and Pages Functions to Cloudflare Pages.
 
-```bash
-bash build.sh d1-migrate
-```
+Optional environment variables:
 
-The current UI does not yet read/write D1; browser-local project/code state is temporary and device-specific. Add authenticated API routes and ownership checks before persisting user data.
+- `CF_D1_DATABASE_NAME`: database name (default `robotics-hub-db`).
+- `CF_D1_DATABASE_ID`: reuse an existing D1 database ID instead of creating a new one.
+- `CF_PAGES_PROJECT`: Pages project name (default `robotics-hub`).
+
+If you connect the repository directly to Cloudflare Pages instead of using `bash build.sh deploy`, configure a D1 binding named **DB** in the Pages project settings and point it at the database created by the script. Keep the Pages build command as `bash build.sh build` and output directory as `dist`.
+
+## Auth API
+
+- `POST /api/auth/signup` — `{ "name": "...", "email": "...", "password": "..." }`
+- `POST /api/auth/login` — `{ "email": "...", "password": "..." }`
+- `GET /api/auth/me` — returns the current session user.
+- `POST /api/auth/logout` — revokes the current session.
+
+Migration `0002_auth.sql` creates the `users` and `sessions` tables. The app does not yet include email verification, password reset, MFA, or production-grade abuse/rate-limit controls; add those before opening registration broadly. Do not use this MVP as the sole authentication control for sensitive or financial operations.
 
 ## Architecture notes
 
 - React + TypeScript + Vite.
-- Cloudflare Pages static output.
-- Optional Cloudflare D1 schema for projects, components, project BOM rows and versioned project files.
+- Cloudflare Pages static output and Pages Functions API routes.
+- Cloudflare D1 for account/session storage and the initial project/component schema.
+- Project records, BOM, CAD files and firmware still need authenticated APIs with strict per-user ownership checks before being moved from browser-local state into D1.
 - Compatibility results must eventually carry evidence/provenance (manufacturer datasheet, community submission, inferred, or unverified).
 - Keep sponsored placement separate from compatibility scoring.
-- Add real CAD/physics engines, secure authentication, marketplace payment provider, dispute handling, and legally reviewed crowdfunding flows as separate milestones.
+- Add real CAD/physics engines, marketplace payment provider, dispute handling, and legally reviewed crowdfunding flows as separate milestones.
