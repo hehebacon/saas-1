@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
-DB_NAME="${CF_D1_DATABASE_NAME:-robotics-hub-db}"
+DB_NAME="${CF_D1_DATABASE_NAME:-robotichub}"
 PAGES_PROJECT="${CF_PAGES_PROJECT:-robotics-hub}"
 
 usage() {
@@ -17,7 +17,7 @@ Robotics Hub build helper
   bash build.sh deploy
 
 Environment:
-  CF_D1_DATABASE_NAME   D1 database name (default: robotics-hub-db)
+  CF_D1_DATABASE_NAME   D1 database name (default: robotichub)
   CF_D1_DATABASE_ID     Reuse an existing D1 database ID
   CF_PAGES_PROJECT      Pages project name (default: robotics-hub)
   AUTO_SETUP_D1=0       Disable automatic D1 setup during "build"
