@@ -21,6 +21,7 @@
     "@types/react-dom": "^18.3.5",
     "@types/three": "^0.172.0",
     "typescript": "~5.7.2",
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "wrangler": "^3.99.0"
   }
 }
