@@ -20,8 +20,8 @@ Environment:
   CF_D1_DATABASE_NAME   D1 database name (default: robotichub)
   CF_D1_DATABASE_ID     Reuse an existing D1 database ID
   CF_PAGES_PROJECT      Pages project name (default: robotics-hub)
-  AUTO_SETUP_D1=0       Disable automatic D1 setup during "build"
-Cloudflare authentication: npx wrangler login
+  AUTO_SETUP_D1=1       Explicitly run remote D1 setup/migrations during "build"
+Cloudflare authentication: npx wrangler login (local) or CLOUDFLARE_API_TOKEN (CI)
 EOF
 }
 
@@ -75,13 +75,15 @@ case "${1:-build}" in
   install) npm install ;;
   build)
     npm install
-    if [[ "${AUTO_SETUP_D1:-auto}" == "1" ]]; then
-      migrate_d1
-    elif [[ "${AUTO_SETUP_D1:-auto}" == "auto" ]] && npx wrangler whoami >/dev/null 2>&1; then
+    if [[ "${AUTO_SETUP_D1:-0}" == "1" ]]; then
+      if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+        echo "AUTO_SETUP_D1=1 requires CLOUDFLARE_API_TOKEN in CI, or 'npx wrangler login' locally."
+        exit 1
+      fi
       migrate_d1
     else
-      echo "Cloudflare login not detected; skipping D1 setup for local build."
-      echo "Run 'npx wrangler login' then 'bash build.sh d1-setup' to create it."
+      echo "Skipping remote D1 setup during Pages build."
+      echo "Run 'bash build.sh d1-setup' separately with Cloudflare authentication to apply migrations."
     fi
     npm run typecheck
     npm run build
