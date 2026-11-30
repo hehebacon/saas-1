@@ -14,6 +14,9 @@ export const onRequestPost: PagesFunction = async context => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: 'Email chưa hợp lệ.' }, 400)
     if (password.length < 10 || password.length > 128) return json({ error: 'Mật khẩu cần từ 10 đến 128 ký tự.' }, 400)
 
+    const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: string }>()
+    if (existing) return json({ error: 'Email này đã được đăng ký. Hãy đăng nhập.' }, 409)
+
     const salt = randomSalt()
     const hash = await passwordHash(password, salt)
     const id = newId()
