@@ -39,7 +39,7 @@ export const onRequestPost: PagesFunction = async context => {
     return json({ user: { id, email, name } }, 201, { 'set-cookie': sessionCookie(token) })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    console.error('[auth/signup] Request failed:', message)
+    console.error('[auth/signup] Request failed:', error)
 
     // Best-effort rollback prevents a user row being stranded when sessions
     // is missing or session creation fails.
@@ -61,6 +61,11 @@ export const onRequestPost: PagesFunction = async context => {
     if (lower.includes('no such column')) {
       return json({ error: 'Cấu trúc bảng D1 chưa đúng phiên bản hiện tại. Hãy chạy lại migration xác thực và gửi tui tên cột bị thiếu trong Function Logs.' }, 503)
     }
-    return json({ error: 'Không thể tạo tài khoản do lỗi D1. Mở Cloudflare → Workers & Pages → robotics-hub → Logs để xem chi tiết.' }, 500)
+    // Temporary diagnostic for the MVP: expose only the database/runtime error message,
+    // never the submitted password, session token, or request body.
+    return json({
+      error: 'Không thể tạo tài khoản do lỗi máy chủ.',
+      diagnostic: message.slice(0, 240),
+    }, 500)
   }
 }
