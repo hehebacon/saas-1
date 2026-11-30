@@ -1,9 +1,11 @@
 import { createSession, database, json, newId, passwordHash, randomSalt, requestBody, sessionCookie, type PagesFunction } from './_shared'
 
 export const onRequestPost: PagesFunction = async context => {
+  const db = database(context)
+  let createdUserId: string | null = null
+
   try {
-    const db = database(context)
-    if (!db) return json({ error: 'D1 chưa được cấu hình. Kiểm tra binding DB trong Pages Settings.' }, 503)
+    if (!db) return json({ error: 'D1 chưa được gắn vào Pages Function. Vào Settings → Bindings, thêm D1 database với Variable name là DB.' }, 503)
 
     const body = await requestBody(context.request)
     const name = typeof body?.name === 'string' ? body.name.trim() : ''
@@ -24,16 +26,41 @@ export const onRequestPost: PagesFunction = async context => {
     try {
       await db.prepare('INSERT INTO users (id, email, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)')
         .bind(id, email, name, hash, salt).run()
+      createdUserId = id
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
-      if (message.toLowerCase().includes('unique')) return json({ error: 'Email này đã được đăng ký.' }, 409)
+      if (message.toLowerCase().includes('unique')) return json({ error: 'Email này đã được đăng ký. Hãy đăng nhập.' }, 409)
       throw error
     }
 
+    // Create the session only after the user row exists. If this fails, remove
+    // the just-created user so a failed signup cannot leave a locked duplicate.
     const token = await createSession(db, id)
     return json({ user: { id, email, name } }, 201, { 'set-cookie': sessionCookie(token) })
   } catch (error) {
-    console.error('[auth/signup] Request failed:', error)
-    return json({ error: 'Không thể tạo tài khoản. Kiểm tra bảng users/sessions và Cloudflare Function Logs.' }, 500)
+    const message = error instanceof Error ? error.message : String(error)
+    console.error('[auth/signup] Request failed:', message)
+
+    // Best-effort rollback prevents a user row being stranded when sessions
+    // is missing or session creation fails.
+    if (db && createdUserId) {
+      try {
+        await db.prepare('DELETE FROM users WHERE id = ?').bind(createdUserId).run()
+      } catch (rollbackError) {
+        console.error('[auth/signup] Rollback failed:', rollbackError)
+      }
+    }
+
+    const lower = message.toLowerCase()
+    if (lower.includes('no such table') && lower.includes('users')) {
+      return json({ error: 'D1 thiếu bảng users. Hãy chạy migration migrations/0002_auth.sql trong D1 Console của database robotichub.' }, 503)
+    }
+    if (lower.includes('no such table') && lower.includes('sessions')) {
+      return json({ error: 'D1 thiếu bảng sessions. Hãy chạy migration migrations/0002_auth.sql trong D1 Console của database robotichub.' }, 503)
+    }
+    if (lower.includes('no such column')) {
+      return json({ error: 'Cấu trúc bảng D1 chưa đúng phiên bản hiện tại. Hãy chạy lại migration xác thực và gửi tui tên cột bị thiếu trong Function Logs.' }, 503)
+    }
+    return json({ error: 'Không thể tạo tài khoản do lỗi D1. Mở Cloudflare → Workers & Pages → robotics-hub → Logs để xem chi tiết.' }, 500)
   }
 }
