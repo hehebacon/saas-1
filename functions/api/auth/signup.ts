@@ -11,7 +11,7 @@ export const onRequestPost: PagesFunction = async context => {
     const password = typeof body?.password === 'string' ? body.password : ''
 
     if (name.length < 2 || name.length > 50) return json({ error: 'Tên hiển thị cần từ 2 đến 50 ký tự.' }, 400)
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return json({ error: 'Email chưa hợp lệ.' }, 400)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: 'Email chưa hợp lệ.' }, 400)
     if (password.length < 10 || password.length > 128) return json({ error: 'Mật khẩu cần từ 10 đến 128 ký tự.' }, 400)
 
     const salt = randomSalt()
