@@ -20,8 +20,8 @@ Environment:
   CF_D1_DATABASE_NAME   D1 database name (default: robotichub)
   CF_D1_DATABASE_ID     Reuse an existing D1 database ID
   CF_PAGES_PROJECT      Pages project name (default: robotics-hub)
-  AUTO_SETUP_D1=1       Explicitly run remote D1 setup/migrations during "build"
-Cloudflare authentication: npx wrangler login (local) or CLOUDFLARE_API_TOKEN (CI)
+Cloudflare authentication for manual D1/deploy commands:
+  npx wrangler login (local) or CLOUDFLARE_API_TOKEN (CI)
 EOF
 }
 
@@ -29,7 +29,7 @@ ensure_d1() {
   echo "==> Checking Cloudflare D1 configuration..."
   local db_id="${CF_D1_DATABASE_ID:-}"
   if [[ -z "$db_id" && -f wrangler.toml ]]; then
-    db_id="$(node -e 'const fs=require("fs");const t=fs.readFileSync("wrangler.toml","utf8");const m=t.match(/^database_id\s*=\s*["\x27]([^"\x27]+)["\x27]/m);if(m&&m[1]!=="REPLACE_WITH_YOUR_D1_DATABASE_ID")process.stdout.write(m[1])')"
+    db_id="$(node -e 'const fs=require("fs");const t=fs.readFileSync("wrangler.toml","utf8");const m=t.match(/^database_id\\s*=\\s*["\\x27]([^"\\x27]+)["\\x27]/m);if(m&&m[1]!=="REPLACE_WITH_YOUR_D1_DATABASE_ID")process.stdout.write(m[1])')"
   fi
   if [[ -z "$db_id" ]]; then
     echo "==> Creating D1 database: $DB_NAME"
@@ -50,17 +50,17 @@ ensure_d1() {
   node <<'NODE'
 const fs = require('fs')
 const file = 'wrangler.toml'
-let text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'name = "robotics-hub"\ncompatibility_date = "2026-11-29"\npages_build_output_dir = "./dist"\n'
-text = text.replace(/\n?# D1 is optional[\s\S]*$/, '').trimEnd()
-const block = "\n\n[[d1_databases]]\nbinding = \"DB\"\ndatabase_name = \"" + process.env.RH_D1_NAME + "\"\ndatabase_id = \"" + process.env.RH_D1_ID + "\"\n"
-if (/^\[\[d1_databases\]\]/m.test(text)) {
-  text = text.replace(/^binding\s*=\s*".*"$/m, 'binding = "DB"')
-  text = text.replace(/^database_name\s*=\s*".*"$/m, 'database_name = "' + process.env.RH_D1_NAME + '"')
-  text = text.replace(/^database_id\s*=\s*".*"$/m, 'database_id = "' + process.env.RH_D1_ID + '"')
+let text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'name = "robotics-hub"\\ncompatibility_date = "2026-11-29"\\npages_build_output_dir = "./dist"\\n'
+text = text.replace(/\\n?# D1 is optional[\\s\\S]*$/, '').trimEnd()
+const block = "\\n\\n[[d1_databases]]\\nbinding = \\"DB\\"\\ndatabase_name = \\"" + process.env.RH_D1_NAME + "\\"\\ndatabase_id = \\"" + process.env.RH_D1_ID + "\\"\\n"
+if (/^\\[\\[d1_databases\\]\\]/m.test(text)) {
+  text = text.replace(/^binding\\s*=\\s*".*"$/m, 'binding = "DB"')
+  text = text.replace(/^database_name\\s*=\\s*".*"$/m, 'database_name = "' + process.env.RH_D1_NAME + '"')
+  text = text.replace(/^database_id\\s*=\\s*".*"$/m, 'database_id = "' + process.env.RH_D1_ID + '"')
 } else {
   text += block
 }
-fs.writeFileSync(file, text + '\n')
+fs.writeFileSync(file, text + '\\n')
 console.log('D1 binding written to wrangler.toml')
 NODE
 }
@@ -75,16 +75,7 @@ case "${1:-build}" in
   install) npm install ;;
   build)
     npm install
-    if [[ "${AUTO_SETUP_D1:-0}" == "1" || -n "${CLOUDFLARE_API_TOKEN:-}" ]]; then
-      if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
-        echo "AUTO_SETUP_D1=1 requires CLOUDFLARE_API_TOKEN in CI."
-        exit 1
-      fi
-      migrate_d1
-    else
-      echo "Skipping remote D1 migrations: CLOUDFLARE_API_TOKEN is not configured."
-      echo "Add CLOUDFLARE_API_TOKEN to Cloudflare Pages environment variables to enable automatic migrations."
-    fi
+    echo "==> Building Pages application (D1 migrations are managed separately)..."
     npm run typecheck
     npm run build
     ;;
