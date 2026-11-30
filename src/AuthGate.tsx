@@ -49,6 +49,12 @@ export default function AuthGate() {
         body: JSON.stringify({ name, email, password }),
       })
       const data = await readApiResponse(response)
+      if (response.status === 409 && mode === 'signup') {
+        setMode('login')
+        setPassword('')
+        setError('Email này đã được đăng ký. Đã chuyển sang đăng nhập; hãy nhập mật khẩu của tài khoản.')
+        return
+      }
       if (!response.ok || !data.user) throw new Error(data.error || 'Không thể xác thực tài khoản.')
       setUser(data.user)
       setPassword('')
