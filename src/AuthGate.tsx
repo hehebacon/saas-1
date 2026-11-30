@@ -5,7 +5,7 @@ import App from './App'
 type User = { id: string; email: string; name: string }
 type AuthMode = 'login' | 'signup'
 
-async function readApiResponse(response: Response): Promise<{ user?: User; error?: string }> {
+async function readApiResponse(response: Response): Promise<{ user?: User; error?: string; diagnostic?: string }> {
   const contentType = response.headers.get('content-type') ?? ''
   if (!contentType.includes('application/json')) {
     const hint = response.status === 404
@@ -13,7 +13,7 @@ async function readApiResponse(response: Response): Promise<{ user?: User; error
       : `Máy chủ trả về HTML thay vì JSON (HTTP ${response.status}). Kiểm tra Pages Functions và URL triển khai.`
     throw new Error(hint)
   }
-  return await response.json() as { user?: User; error?: string }
+  return await response.json() as { user?: User; error?: string; diagnostic?: string }
 }
 
 export default function AuthGate() {
@@ -55,7 +55,10 @@ export default function AuthGate() {
         setError('Email này đã được đăng ký. Đã chuyển sang đăng nhập; hãy nhập mật khẩu của tài khoản.')
         return
       }
-      if (!response.ok || !data.user) throw new Error(data.error || 'Không thể xác thực tài khoản.')
+      if (!response.ok || !data.user) {
+        const detail = data.diagnostic ? ` Chi tiết kỹ thuật: ${data.diagnostic}` : ''
+        throw new Error((data.error || 'Không thể xác thực tài khoản.') + detail)
+      }
       setUser(data.user)
       setPassword('')
     } catch (cause) {
