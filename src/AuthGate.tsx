@@ -74,6 +74,16 @@ export default function AuthGate() {
   const [user, setUser] = useState<User | null>(null)
   const [checking, setChecking] = useState(true)
   const [screen, setScreen] = useState<Screen>('landing')
+  const [route, setRoute] = useState(() => window.location.pathname)
+  function navigate(path: string) {
+    if (window.location.pathname !== path) window.history.pushState({}, '', path)
+    setRoute(path)
+  }
+  useEffect(() => {
+    const onPopState = () => setRoute(window.location.pathname)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
   const [mode, setMode] = useState<AuthMode>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -96,6 +106,7 @@ export default function AuthGate() {
     setMode(nextMode)
     setError('')
     setScreen('auth')
+    navigate('/dashboard/')
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -122,6 +133,7 @@ export default function AuthGate() {
       }
       setUser(data.user)
       setPassword('')
+      navigate('/dashboard/')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không thể kết nối máy chủ.')
     } finally {
@@ -130,17 +142,18 @@ export default function AuthGate() {
   }
 
   async function logout() {
-    try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }) } finally { setUser(null); setMode('login'); setScreen('landing') }
+    try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }) } finally { setUser(null); setMode('login'); setScreen('landing'); navigate('/') }
   }
 
   if (checking) return <div className="auth-loading"><LoaderCircle className="spin" size={25}/> Đang tải Robotics Hub…</div>
-  if (user) return <App user={user} onLogout={logout}/>
-  if (screen === 'landing') return <Landing onEnter={() => openAuth('login')} onSignup={() => openAuth('signup')}/>
+  const onDashboardRoute = route === '/dashboard' || route.startsWith('/dashboard/')
+  if (user && onDashboardRoute) return <App user={user} onLogout={logout}/>
+  if (!onDashboardRoute && screen === 'landing') return <Landing onEnter={() => openAuth('login')} onSignup={() => openAuth('signup')}/>
 
   return <main className="auth-screen">
     <div className="auth-glow auth-glow-one"/><div className="auth-glow auth-glow-two"/>
     <section className="auth-card">
-      <button className="auth-back" type="button" onClick={() => {setScreen('landing');setError('')}}>← Trang giới thiệu</button>
+      <button className="auth-back" type="button" onClick={() => {setScreen('landing');setError('');navigate('/')}}>← Trang giới thiệu</button>
       <div className="auth-brand"><div className="brand-mark"><Bot size={23}/></div><div><b>robotics<span>hub</span></b><small>BUILD · TEST · SHARE</small></div></div>
       <div className="auth-heading"><div className="eyebrow">YOUR ROBOTICS WORKSPACE</div><h1>{mode === 'login' ? 'Chào mừng trở lại.' : 'Bắt đầu chế tạo.'}</h1><p>{mode === 'login' ? 'Đăng nhập để mở Dashboard và tiếp tục dự án robot.' : 'Tạo tài khoản để bắt đầu workspace của bạn.'}</p></div>
       <div className="auth-tabs"><button className={mode === 'login' ? 'selected' : ''} onClick={() => {setMode('login');setError('')}}>Đăng nhập</button><button className={mode === 'signup' ? 'selected' : ''} onClick={() => {setMode('signup');setError('')}}>Tạo tài khoản</button></div>
