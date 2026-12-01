@@ -40,3 +40,9 @@
 .project-menu button:hover{background:#2a3947;color:#f2f6fa}
 .project-menu button.danger-text{color:#f09a9f}
 .project-menu button.danger-text:hover{background:#452b32;color:#ffb5b9}
+
+/* Project description field */
+.modal>.project-description-input{display:block;width:100%;min-height:96px;resize:vertical;background:#101923;border:1px solid #3a4c5d;border-radius:7px;padding:11px;color:#e6edf3;outline:0;font-size:11px;line-height:1.6;margin:0 0 17px}
+.modal>.project-description-input::placeholder{color:#718296}
+.modal>.project-description-input:focus{border-color:#70cdbf;box-shadow:0 0 0 3px #70cdbf16}
+.project-card-body>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.6;min-height:29px}
