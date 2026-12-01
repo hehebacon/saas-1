@@ -21,13 +21,13 @@ function Brand() {
   return <div className="landing-brand"><div className="brand-mark"><Bot size={23}/></div><div><b>robotics<span>hub</span></b><small>BUILD · TEST · SHARE</small></div></div>
 }
 
-function Landing({ onEnter, onSignup }: { onEnter: () => void; onSignup: () => void }) {
+function Landing({ user, onEnter, onSignup, onLogout }: { user: User | null; onEnter: () => void; onSignup: () => void; onLogout: () => void }) {
   return <main className="landing-page">
     <div className="landing-noise"/>
     <header className="landing-nav">
       <Brand/>
       <nav><a href="#platform">Nền tảng</a><a href="#workflow">Quy trình</a><a href="#about">Giới thiệu</a></nav>
-      <div className="landing-nav-actions"><button className="landing-login" onClick={onEnter}>Đăng nhập</button><button className="landing-nav-cta" onClick={onSignup}>Bắt đầu <ArrowRight size={15}/></button></div>
+      <div className="landing-nav-actions">{user ? <><span className="landing-login">Xin chào, <b>{user.name || user.email}</b></span><button className="landing-nav-cta" onClick={onEnter}>Tài khoản / Dashboard <ArrowRight size={15}/></button><button className="landing-login" onClick={onLogout}>Đăng xuất</button></> : <><button className="landing-login" onClick={onEnter}>Đăng nhập</button><button className="landing-nav-cta" onClick={onSignup}>Đăng ký <ArrowRight size={15}/></button></>}</div>
     </header>
 
     <section className="landing-hero">
@@ -35,7 +35,7 @@ function Landing({ onEnter, onSignup }: { onEnter: () => void; onSignup: () => v
         <div className="landing-kicker"><span className="live-dot"/> WE ARE ROBOTICS HUB</div>
         <h1>We are<br/><span>Robotics Hub.</span></h1>
         <p className="landing-lead">Chúng tôi xây dựng một nền tảng dành cho những người yêu robotics — nơi ý tưởng, thiết kế, linh kiện và firmware có thể kết nối trong cùng một hành trình tạo ra robot.</p>
-        <div className="landing-hero-actions"><button className="landing-primary" onClick={onEnter}>Vào Dashboard <ArrowRight size={17}/></button><button className="landing-secondary" onClick={onSignup}>Tạo tài khoản</button></div>
+        <div className="landing-hero-actions"><button className="landing-primary" onClick={onEnter}>{user ? "Mở Dashboard" : "Vào Dashboard"} <ArrowRight size={17}/></button>{!user && <button className="landing-secondary" onClick={onSignup}>Đăng ký tài khoản</button>}</div>
         <div className="landing-proof"><span><Check size={14}/> Workspace tập trung</span><span><Check size={14}/> Công cụ cho maker</span><span><Check size={14}/> Đang phát triển</span></div>
       </div>
       <div className="landing-visual" aria-label="Minh họa không gian thiết kế robot">
@@ -65,8 +65,8 @@ function Landing({ onEnter, onSignup }: { onEnter: () => void; onSignup: () => v
       <div className="workflow-steps"><div><span>01</span><section><b>Tạo workspace</b><small>Bắt đầu một dự án và lưu các ý tưởng.</small></section></div><div><span>02</span><section><b>Chọn linh kiện</b><small>Tổ chức cấu hình và xem thông số mẫu.</small></section></div><div><span>03</span><section><b>Phát triển firmware</b><small>Chỉnh sửa code và tiếp tục thử nghiệm.</small></section></div><div><span>04</span><section><b>Mở rộng dự án</b><small>Chuẩn bị cho CAD, mô phỏng và chia sẻ.</small></section></div></div>
     </section>
 
-    <section className="landing-bottom" id="about"><div className="bottom-orb"><Bot size={28}/></div><div><div className="landing-kicker">BUILD · TEST · SHARE</div><h2>Robotics starts with an idea.</h2><p>Khám phá workspace và bắt đầu dự án robotics của bạn.</p></div><button className="landing-primary" onClick={onEnter}>Vào Dashboard <ArrowRight size={17}/></button></section>
-    <footer className="landing-footer"><Brand/><span>© 2026 Robotics Hub · BUILD · TEST · SHARE</span><button onClick={onEnter}>Đăng nhập <ArrowRight size={13}/></button></footer>
+    <section className="landing-bottom" id="about"><div className="bottom-orb"><Bot size={28}/></div><div><div className="landing-kicker">BUILD · TEST · SHARE</div><h2>Robotics starts with an idea.</h2><p>{user ? `Đang đăng nhập với tài khoản ${user.email}.` : "Khám phá workspace và bắt đầu dự án robotics của bạn."}</p></div><button className="landing-primary" onClick={onEnter}>{user ? "Mở Dashboard" : "Đăng nhập"} <ArrowRight size={17}/></button></section>
+    <footer className="landing-footer"><Brand/><span>© 2026 Robotics Hub · BUILD · TEST · SHARE</span><button onClick={onEnter}>{user ? "Mở Dashboard" : "Đăng nhập"} <ArrowRight size={13}/></button></footer>
   </main>
 }
 
