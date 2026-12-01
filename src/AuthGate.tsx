@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Bot, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, UserRound } from 'lucide-react'
+import { ArrowRight, Bot, Boxes, Check, Code2, Cuboid, Cpu, Eye, EyeOff, Layers3, LoaderCircle, LockKeyhole, Mail, ShieldCheck, UserRound, Wrench } from 'lucide-react'
 import App from './App'
 
 type User = { id: string; email: string; name: string }
 type AuthMode = 'login' | 'signup'
+type Screen = 'landing' | 'auth'
 
 async function readApiResponse(response: Response): Promise<{ user?: User; error?: string; diagnostic?: string }> {
   const contentType = response.headers.get('content-type') ?? ''
@@ -16,9 +17,63 @@ async function readApiResponse(response: Response): Promise<{ user?: User; error
   return await response.json() as { user?: User; error?: string; diagnostic?: string }
 }
 
+function Brand() {
+  return <div className="landing-brand"><div className="brand-mark"><Bot size={23}/></div><div><b>robotics<span>hub</span></b><small>BUILD · TEST · SHARE</small></div></div>
+}
+
+function Landing({ onEnter, onSignup }: { onEnter: () => void; onSignup: () => void }) {
+  return <main className="landing-page">
+    <div className="landing-noise"/>
+    <header className="landing-nav">
+      <Brand/>
+      <nav><a href="#platform">Nền tảng</a><a href="#workflow">Quy trình</a><a href="#about">Giới thiệu</a></nav>
+      <div className="landing-nav-actions"><button className="landing-login" onClick={onEnter}>Đăng nhập</button><button className="landing-nav-cta" onClick={onSignup}>Bắt đầu <ArrowRight size={15}/></button></div>
+    </header>
+
+    <section className="landing-hero">
+      <div className="landing-hero-copy">
+        <div className="landing-kicker"><span className="live-dot"/> THE WORKSPACE FOR ROBOT BUILDERS</div>
+        <h1>Từ ý tưởng<br/>đến <span>robot thật.</span></h1>
+        <p className="landing-lead">Một không gian để lên ý tưởng, tổ chức linh kiện, phát triển firmware và chuẩn bị cho những thử nghiệm robot tiếp theo.</p>
+        <div className="landing-hero-actions"><button className="landing-primary" onClick={onEnter}>Vào Dashboard <ArrowRight size={17}/></button><button className="landing-secondary" onClick={onSignup}>Tạo tài khoản</button></div>
+        <div className="landing-proof"><span><Check size={14}/> Workspace tập trung</span><span><Check size={14}/> Công cụ cho maker</span><span><Check size={14}/> Đang phát triển</span></div>
+      </div>
+      <div className="landing-visual" aria-label="Minh họa không gian thiết kế robot">
+        <div className="visual-glow"/>
+        <div className="visual-grid"/>
+        <div className="visual-ring ring-a"/><div className="visual-ring ring-b"/>
+        <div className="visual-core"><div className="core-top"><span/><span/></div><div className="core-body"><i/><i/><i/></div><div className="core-base"/></div>
+        <div className="visual-label label-mcu"><Cpu size={15}/> CONTROL / MCU</div>
+        <div className="visual-label label-cad"><Cuboid size={15}/> 3D DESIGN</div>
+        <div className="visual-label label-code"><Code2 size={15}/> FIRMWARE</div>
+        <div className="visual-coordinates">X <b>Y</b> Z <span>· 3D PREVIEW</span></div>
+      </div>
+    </section>
+
+    <section className="landing-platform" id="platform">
+      <div className="landing-section-head"><div><div className="landing-kicker">ONE CONNECTED WORKSPACE</div><h2>Các công cụ, cùng một nơi.</h2></div><p>Robotics Hub gom những bước quan trọng trong quá trình xây dựng một dự án robot vào một workspace thống nhất.</p></div>
+      <div className="landing-feature-grid">
+        <article className="landing-feature feature-large"><div className="feature-icon"><Cuboid size={21}/></div><span className="feature-index">01 / DESIGN</span><h3>Thiết kế & tổ chức dự án</h3><p>Quản lý dự án robot và chuẩn bị bố cục thiết kế trong cùng một không gian làm việc.</p><div className="feature-visual feature-cad"><div className="mini-cube"><span/><i/><b/></div><div className="mini-axis">X — Y — Z</div></div></article>
+        <article className="landing-feature"><div className="feature-icon blue"><Boxes size={21}/></div><span className="feature-index">02 / COMPONENTS</span><h3>Thư viện linh kiện</h3><p>Tập hợp linh kiện, thông số và cấu hình BOM để tiện đối chiếu.</p><div className="feature-visual component-visual"><div/><div/><div/><div/></div></article>
+        <article className="landing-feature"><div className="feature-icon purple"><Code2 size={21}/></div><span className="feature-index">03 / FIRMWARE</span><h3>Code Studio</h3><p>Chỉnh sửa và lưu firmware mẫu ngay trong trình duyệt.</p><div className="feature-visual code-visual"><span>void setup() {'{'}</span><i>  pinMode(2, OUTPUT);</i><span>{'}'}</span><span>void loop() {'{'}</span><b>  // build something</b><span>{'}'}</span></div></article>
+        <article className="landing-feature"><div className="feature-icon orange"><ShieldCheck size={21}/></div><span className="feature-index">04 / VALIDATION</span><h3>Kiểm tra cấu hình</h3><p>Rà soát sơ bộ linh kiện đã chọn và các thông tin còn thiếu.</p><div className="feature-visual check-visual"><span><Check size={13}/> Bộ điều khiển</span><span><Check size={13}/> Driver động cơ</span><span><Wrench size={13}/> Nguồn điện cần kiểm tra</span></div></article>
+      </div>
+    </section>
+
+    <section className="landing-workflow" id="workflow">
+      <div className="workflow-copy"><div className="landing-kicker">FROM CONCEPT TO PROTOTYPE</div><h2>Một quy trình rõ ràng để bắt đầu.</h2><p>Bắt đầu từ dự án, tập hợp linh kiện, chuẩn bị firmware và tiếp tục hoàn thiện thiết kế theo từng bước.</p><button className="landing-text-link" onClick={onEnter}>Khám phá workspace <ArrowRight size={15}/></button></div>
+      <div className="workflow-steps"><div><span>01</span><section><b>Tạo workspace</b><small>Bắt đầu một dự án và lưu các ý tưởng.</small></section></div><div><span>02</span><section><b>Chọn linh kiện</b><small>Tổ chức cấu hình và xem thông số mẫu.</small></section></div><div><span>03</span><section><b>Phát triển firmware</b><small>Chỉnh sửa code và tiếp tục thử nghiệm.</small></section></div><div><span>04</span><section><b>Mở rộng dự án</b><small>Chuẩn bị cho CAD, mô phỏng và chia sẻ.</small></section></div></div>
+    </section>
+
+    <section className="landing-bottom" id="about"><div className="bottom-orb"><Bot size={28}/></div><div><div className="landing-kicker">READY WHEN YOU ARE</div><h2>Bắt đầu xây dựng điều tiếp theo.</h2><p>Đăng nhập để mở workspace Robotics Hub.</p></div><button className="landing-primary" onClick={onEnter}>Vào Dashboard <ArrowRight size={17}/></button></section>
+    <footer className="landing-footer"><Brand/><span>© 2026 Robotics Hub · BUILD · TEST · SHARE</span><button onClick={onEnter}>Đăng nhập <ArrowRight size={13}/></button></footer>
+  </main>
+}
+
 export default function AuthGate() {
   const [user, setUser] = useState<User | null>(null)
   const [checking, setChecking] = useState(true)
+  const [screen, setScreen] = useState<Screen>('landing')
   const [mode, setMode] = useState<AuthMode>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -36,6 +91,12 @@ export default function AuthGate() {
       .finally(() => { if (active) setChecking(false) })
     return () => { active = false }
   }, [])
+
+  function openAuth(nextMode: AuthMode) {
+    setMode(nextMode)
+    setError('')
+    setScreen('auth')
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -69,17 +130,19 @@ export default function AuthGate() {
   }
 
   async function logout() {
-    try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }) } finally { setUser(null); setMode('login') }
+    try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }) } finally { setUser(null); setMode('login'); setScreen('landing') }
   }
 
-  if (checking) return <div className="auth-loading"><LoaderCircle className="spin" size={25}/> Đang kiểm tra phiên đăng nhập…</div>
+  if (checking) return <div className="auth-loading"><LoaderCircle className="spin" size={25}/> Đang tải Robotics Hub…</div>
   if (user) return <App user={user} onLogout={logout}/>
+  if (screen === 'landing') return <Landing onEnter={() => openAuth('login')} onSignup={() => openAuth('signup')}/>
 
   return <main className="auth-screen">
     <div className="auth-glow auth-glow-one"/><div className="auth-glow auth-glow-two"/>
     <section className="auth-card">
+      <button className="auth-back" type="button" onClick={() => {setScreen('landing');setError('')}}>← Trang giới thiệu</button>
       <div className="auth-brand"><div className="brand-mark"><Bot size={23}/></div><div><b>robotics<span>hub</span></b><small>BUILD · TEST · SHARE</small></div></div>
-      <div className="auth-heading"><div className="eyebrow">YOUR ROBOTICS WORKSPACE</div><h1>{mode === 'login' ? 'Chào mừng trở lại.' : 'Bắt đầu chế tạo.'}</h1><p>{mode === 'login' ? 'Đăng nhập để tiếp tục dự án robot của bạn.' : 'Tạo tài khoản để lưu workspace của bạn.'}</p></div>
+      <div className="auth-heading"><div className="eyebrow">YOUR ROBOTICS WORKSPACE</div><h1>{mode === 'login' ? 'Chào mừng trở lại.' : 'Bắt đầu chế tạo.'}</h1><p>{mode === 'login' ? 'Đăng nhập để mở Dashboard và tiếp tục dự án robot.' : 'Tạo tài khoản để bắt đầu workspace của bạn.'}</p></div>
       <div className="auth-tabs"><button className={mode === 'login' ? 'selected' : ''} onClick={() => {setMode('login');setError('')}}>Đăng nhập</button><button className={mode === 'signup' ? 'selected' : ''} onClick={() => {setMode('signup');setError('')}}>Tạo tài khoản</button></div>
       <form className="auth-form" onSubmit={submit}>
         {mode === 'signup' && <label>Tên hiển thị<span className="auth-input"><UserRound size={16}/><input autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Tên của bạn" minLength={2} maxLength={50} required/></span></label>}
