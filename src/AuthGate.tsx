@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowRight, Bot, Boxes, Check, Code2, Cuboid, Cpu, Eye, EyeOff, Layers3, LoaderCircle, LockKeyhole, Mail, ShieldCheck, UserRound, Wrench } from 'lucide-react'
+import { ArrowRight, Bot, Boxes, Check, Code2, Cuboid, Cpu, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck, UserRound, Wrench } from 'lucide-react'
 import App from './App'
 
 type User = { id: string; email: string; name: string }
