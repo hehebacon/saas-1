@@ -32,9 +32,9 @@ function Landing({ onEnter, onSignup }: { onEnter: () => void; onSignup: () => v
 
     <section className="landing-hero">
       <div className="landing-hero-copy">
-        <div className="landing-kicker"><span className="live-dot"/> THE WORKSPACE FOR ROBOT BUILDERS</div>
-        <h1>Từ ý tưởng<br/>đến <span>robot thật.</span></h1>
-        <p className="landing-lead">Một không gian để lên ý tưởng, tổ chức linh kiện, phát triển firmware và chuẩn bị cho những thử nghiệm robot tiếp theo.</p>
+        <div className="landing-kicker"><span className="live-dot"/> WE ARE ROBOTICS HUB</div>
+        <h1>We are<br/><span>Robotics Hub.</span></h1>
+        <p className="landing-lead">Chúng tôi xây dựng một nền tảng dành cho những người yêu robotics — nơi ý tưởng, thiết kế, linh kiện và firmware có thể kết nối trong cùng một hành trình tạo ra robot.</p>
         <div className="landing-hero-actions"><button className="landing-primary" onClick={onEnter}>Vào Dashboard <ArrowRight size={17}/></button><button className="landing-secondary" onClick={onSignup}>Tạo tài khoản</button></div>
         <div className="landing-proof"><span><Check size={14}/> Workspace tập trung</span><span><Check size={14}/> Công cụ cho maker</span><span><Check size={14}/> Đang phát triển</span></div>
       </div>
@@ -51,7 +51,7 @@ function Landing({ onEnter, onSignup }: { onEnter: () => void; onSignup: () => v
     </section>
 
     <section className="landing-platform" id="platform">
-      <div className="landing-section-head"><div><div className="landing-kicker">ONE CONNECTED WORKSPACE</div><h2>Các công cụ, cùng một nơi.</h2></div><p>Robotics Hub gom những bước quan trọng trong quá trình xây dựng một dự án robot vào một workspace thống nhất.</p></div>
+      <div className="landing-section-head"><div><div className="landing-kicker">WHAT WE ARE BUILDING</div><h2>Một hệ sinh thái cho robotics.</h2></div><p>Từ việc tổ chức dự án đến chuẩn bị thiết kế và firmware, Robotics Hub hướng tới việc giúp quá trình xây dựng robot trở nên liền mạch hơn.</p></div>
       <div className="landing-feature-grid">
         <article className="landing-feature feature-large"><div className="feature-icon"><Cuboid size={21}/></div><span className="feature-index">01 / DESIGN</span><h3>Thiết kế & tổ chức dự án</h3><p>Quản lý dự án robot và chuẩn bị bố cục thiết kế trong cùng một không gian làm việc.</p><div className="feature-visual feature-cad"><div className="mini-cube"><span/><i/><b/></div><div className="mini-axis">X — Y — Z</div></div></article>
         <article className="landing-feature"><div className="feature-icon blue"><Boxes size={21}/></div><span className="feature-index">02 / COMPONENTS</span><h3>Thư viện linh kiện</h3><p>Tập hợp linh kiện, thông số và cấu hình BOM để tiện đối chiếu.</p><div className="feature-visual component-visual"><div/><div/><div/><div/></div></article>
@@ -61,11 +61,11 @@ function Landing({ onEnter, onSignup }: { onEnter: () => void; onSignup: () => v
     </section>
 
     <section className="landing-workflow" id="workflow">
-      <div className="workflow-copy"><div className="landing-kicker">FROM CONCEPT TO PROTOTYPE</div><h2>Một quy trình rõ ràng để bắt đầu.</h2><p>Bắt đầu từ dự án, tập hợp linh kiện, chuẩn bị firmware và tiếp tục hoàn thiện thiết kế theo từng bước.</p><button className="landing-text-link" onClick={onEnter}>Khám phá workspace <ArrowRight size={15}/></button></div>
+      <div className="workflow-copy"><div className="landing-kicker">OUR VISION</div><h2>Giúp nhiều ý tưởng robot tiến xa hơn.</h2><p>Chúng tôi hướng tới một nơi mà maker, kỹ sư và người học có thể lên ý tưởng, phát triển và chia sẻ các dự án robotics — từng bước một.</p><button className="landing-text-link" onClick={onEnter}>Khám phá workspace <ArrowRight size={15}/></button></div>
       <div className="workflow-steps"><div><span>01</span><section><b>Tạo workspace</b><small>Bắt đầu một dự án và lưu các ý tưởng.</small></section></div><div><span>02</span><section><b>Chọn linh kiện</b><small>Tổ chức cấu hình và xem thông số mẫu.</small></section></div><div><span>03</span><section><b>Phát triển firmware</b><small>Chỉnh sửa code và tiếp tục thử nghiệm.</small></section></div><div><span>04</span><section><b>Mở rộng dự án</b><small>Chuẩn bị cho CAD, mô phỏng và chia sẻ.</small></section></div></div>
     </section>
 
-    <section className="landing-bottom" id="about"><div className="bottom-orb"><Bot size={28}/></div><div><div className="landing-kicker">READY WHEN YOU ARE</div><h2>Bắt đầu xây dựng điều tiếp theo.</h2><p>Đăng nhập để mở workspace Robotics Hub.</p></div><button className="landing-primary" onClick={onEnter}>Vào Dashboard <ArrowRight size={17}/></button></section>
+    <section className="landing-bottom" id="about"><div className="bottom-orb"><Bot size={28}/></div><div><div className="landing-kicker">BUILD · TEST · SHARE</div><h2>Robotics starts with an idea.</h2><p>Khám phá workspace và bắt đầu dự án robotics của bạn.</p></div><button className="landing-primary" onClick={onEnter}>Vào Dashboard <ArrowRight size={17}/></button></section>
     <footer className="landing-footer"><Brand/><span>© 2026 Robotics Hub · BUILD · TEST · SHARE</span><button onClick={onEnter}>Đăng nhập <ArrowRight size={13}/></button></footer>
   </main>
 }
