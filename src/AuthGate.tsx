@@ -148,7 +148,7 @@ export default function AuthGate() {
   if (checking) return <div className="auth-loading"><LoaderCircle className="spin" size={25}/> Đang tải Robotics Hub…</div>
   const onDashboardRoute = route === '/dashboard' || route.startsWith('/dashboard/')
   if (user && onDashboardRoute) return <App user={user} onLogout={logout}/>
-  if (!onDashboardRoute && screen === 'landing') return <Landing onEnter={() => openAuth('login')} onSignup={() => openAuth('signup')}/>
+  if (!onDashboardRoute && screen === 'landing') return <Landing user={user} onEnter={() => user ? navigate('/dashboard/') : openAuth('login')} onSignup={() => openAuth('signup')} onLogout={logout}/>
 
   return <main className="auth-screen">
     <div className="auth-glow auth-glow-one"/><div className="auth-glow auth-glow-two"/>
