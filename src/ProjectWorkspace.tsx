@@ -209,3 +209,21 @@ export function ProjectTemplateView({ payload }: { payload: Payload }) {
     <footer className="template-footer">Shared with Robotics Hub · BUILD · TEST · SHARE</footer>
   </main>
 }
+
+
+export function ProjectTemplateRoute({ projectId }: { projectId: string }) {
+  const [payload, setPayload] = useState<Payload | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    readProject(projectId).then(data => {
+      if (alive) setPayload(data)
+    }).catch(cause => {
+      if (alive) setError(cause instanceof Error ? cause.message : 'Không thể tải template dự án.')
+    })
+    return () => { alive = false }
+  }, [projectId])
+  if (error) return <main className="project-template-shell"><header className="template-topbar"><a href="/" className="project-brand"><Bot size={19}/> robotics<span>hub</span></a></header><section className="template-error"><LockKeyhole size={28}/><h1>Không thể truy cập dự án</h1><p>{error}</p><a href="/">Về trang chủ</a></section></main>
+  if (!payload) return <main className="project-template-shell"><div className="project-loading">Đang tải dự án được chia sẻ…</div></main>
+  return <ProjectTemplateView payload={payload}/>
+}
