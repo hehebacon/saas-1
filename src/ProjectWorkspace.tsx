@@ -43,7 +43,18 @@ const starterCad = `{
   "notes": "Add dimensions, constraints and component references here."
 }`
 
-function CadViewport() {
+type CadPart = { name: string; type: string; quantity: number }
+
+function readCadParts(raw: string): CadPart[] {
+  try {
+    const parsed = JSON.parse(raw) as { parts?: CadPart[] }
+    return Array.isArray(parsed.parts) ? parsed.parts.filter(part => part && typeof part.name === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function CadViewport({ cadData }: { cadData: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [showGrid, setShowGrid] = useState(true)
   const [viewMode, setViewMode] = useState<'solid' | 'wireframe'>('solid')
@@ -85,20 +96,36 @@ function CadViewport() {
       assembly.add(mesh)
       return mesh
     }
-    addBox(3.2,0.35,2.1,dark,0,0.45,0)
-    addBox(1.45,0.5,1.05,metal,0,0.88,0)
-    addBox(0.72,0.55,0.72,accent,0,1.4,-0.15)
-    addBox(0.28,0.18,0.28,accent,0,1.77,-0.15)
-    for (const x of [-1.65,1.65]) for (const z of [-0.68,0.68]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48,0.48,0.32,32), dark)
-      wheel.rotation.z = Math.PI/2
-      wheel.position.set(x,0.25,z)
-      wheel.castShadow = true
-      assembly.add(wheel)
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.34,24), accent)
-      hub.rotation.z = Math.PI/2
-      hub.position.copy(wheel.position)
-      assembly.add(hub)
+    const parts = readCadParts(cadData)
+    // Draw a small chassis plus component models derived from the project's saved parts list.
+    if (parts.length) {
+      addBox(3.6,0.28,2.3,dark,0,0.22,0)
+      const visibleParts = parts.flatMap(part => Array.from({ length: Math.max(1, Math.min(4, Number(part.quantity) || 1)) }, (_, index) => ({ ...part, copy: index }))).slice(0, 16)
+      visibleParts.forEach((part, index) => {
+        const x = ((index % 4) - 1.5) * 0.82
+        const z = Math.floor(index / 4) * 0.72 - 0.55
+        const type = part.type.toLowerCase()
+        const material = /sensor|controller|electronic|board|mcu/.test(type) ? accent : /motor|actuator|servo/.test(type) ? metal : dark
+        if (/motor|actuator|servo/.test(type)) {
+          const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.5,24), material)
+          motor.rotation.z = Math.PI / 2
+          motor.position.set(x,0.58,z)
+          motor.castShadow = true
+          assembly.add(motor)
+        } else if (/sensor/.test(type)) {
+          const sensor = new THREE.Mesh(new THREE.SphereGeometry(0.23,20,16), material)
+          sensor.position.set(x,0.62,z)
+          sensor.castShadow = true
+          assembly.add(sensor)
+        } else {
+          addBox(0.58,0.42,0.5,material,x,0.55,z)
+        }
+      })
+      addBox(0.34,0.22,0.34,accent,0,0.9,0)
+    } else {
+      addBox(3.2,0.35,2.1,dark,0,0.45,0)
+      addBox(1.45,0.5,1.05,metal,0,0.88,0)
+      addBox(0.72,0.55,0.72,accent,0,1.4,-0.15)
     }
     const grid = new THREE.GridHelper(16,32,0x426475,0x263b4b)
     grid.position.y = -0.02
@@ -132,7 +159,7 @@ function CadViewport() {
       renderer.dispose()
       if(renderer.domElement.parentElement===host) host.removeChild(renderer.domElement)
     }
-  }, [showGrid, viewMode, resetView])
+  }, [showGrid, viewMode, resetView, cadData])
 
   return <div className="cad-viewport-wrap">
     <div ref={hostRef} className="cad-viewport"/>
@@ -143,6 +170,106 @@ function CadViewport() {
     </div>
     <div className="cad-view-hint">Kéo để xoay · Cuộn để zoom · Chuột phải để di chuyển</div>
     <div className="cad-axis-widget">X <b>Y</b> Z</div>
+  </div>
+}
+
+function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: {
+  cad: string
+  setCad: (value: string) => void
+  code: string
+  setCode: (value: string) => void
+  busy: boolean
+  onSaveCad: () => void
+  onSaveCode: () => void
+}) {
+  const [mode, setMode] = useState<'beginner' | 'advanced'>('beginner')
+  const [terminal, setTerminal] = useState<string[]>(['Robotics Hub Test Console v0.1', 'Workspace ready. Chọn Test để kiểm tra cấu hình CAD.'])
+  const [command, setCommand] = useState('')
+  const parts = readCadParts(cad)
+  const setParts = (next: CadPart[]) => {
+    let data: Record<string, unknown> = {}
+    try { data = JSON.parse(cad) as Record<string, unknown> } catch { /* start from a clean project model */ }
+    setCad(JSON.stringify({ ...data, assembly: data.assembly || 'Robot assembly', units: data.units || 'mm', parts: next }, null, 2))
+  }
+  const addPart = (part: CadPart) => setParts([...parts, part])
+  const templates = [
+    { label: 'Robot 2 bánh', parts: [{ name: 'Chassis', type: 'Structure', quantity: 1 }, { name: 'DC motor trái', type: 'Motor', quantity: 1 }, { name: 'DC motor phải', type: 'Motor', quantity: 1 }, { name: 'Controller board', type: 'Electronics', quantity: 1 }, { name: 'Distance sensor', type: 'Sensor', quantity: 1 }] },
+    { label: 'Mạch cảm biến', parts: [{ name: 'Controller board', type: 'Electronics', quantity: 1 }, { name: 'Distance sensor', type: 'Sensor', quantity: 2 }, { name: 'Power module', type: 'Electronics', quantity: 1 }] },
+    { label: 'Cánh tay robot', parts: [{ name: 'Base frame', type: 'Structure', quantity: 1 }, { name: 'Servo joint', type: 'Actuator', quantity: 3 }, { name: 'Gripper', type: 'Structure', quantity: 1 }, { name: 'Controller board', type: 'Electronics', quantity: 1 }] },
+  ]
+  const runTest = () => {
+    try {
+      const parsed = JSON.parse(cad) as { parts?: CadPart[]; units?: string }
+      if (!Array.isArray(parsed.parts)) throw new Error('Không tìm thấy danh sách parts.')
+      const invalid = parsed.parts.find(part => !part.name || !part.type || !Number.isFinite(Number(part.quantity)) || Number(part.quantity) < 1)
+      if (invalid) throw new Error('Có linh kiện thiếu tên, loại hoặc số lượng hợp lệ.')
+      setTerminal(lines => [...lines, '$ robotics-hub test', '✓ JSON hợp lệ', `✓ ${parsed.parts?.length ?? 0} nhóm linh kiện · ${parsed.parts?.reduce((sum, part) => sum + Number(part.quantity), 0) ?? 0} chi tiết`, `✓ Đơn vị: ${parsed.units || 'mm'}`, '✓ Đã cập nhật preview 3D', 'Test hoàn tất (kiểm tra cấu hình, chưa chạy mô phỏng vật lý).'])
+    } catch (error) {
+      setTerminal(lines => [...lines, '$ robotics-hub test', `✕ ${error instanceof Error ? error.message : 'CAD data không hợp lệ'}`])
+    }
+  }
+  const runCommand = () => {
+    const value = command.trim()
+    if (!value) return
+    const responses: Record<string, string[]> = {
+      help: ['Lệnh hỗ trợ: help, ls, build, test, clear', 'Console này mô phỏng lệnh workspace, không phải shell hệ điều hành.'],
+      ls: ['project.json', 'firmware/rover_firmware.ino', 'cad/assembly.json'],
+      build: ['Đang kiểm tra cấu trúc project…', '✓ Project files đã sẵn sàng (demo build).'],
+      test: ['Chạy kiểm tra CAD…'],
+      clear: [],
+    }
+    if (value === 'clear') setTerminal([])
+    else if (value === 'test') { setTerminal(lines => [...lines, `$ ${value}`]); runTest() }
+    else setTerminal(lines => [...lines, `$ ${value}`, ...(responses[value] || ['Lệnh chưa hỗ trợ. Gõ help để xem danh sách.'])])
+    setCommand('')
+  }
+
+  return <div className="cad-studio">
+    <div className="cad-studio-head">
+      <div><div className="project-eyebrow">ROBOT DESIGN WORKSPACE</div><h2><Cuboid size={20}/> CAD Studio</h2><p>Thiết kế bằng khối kéo-thả hoặc chuyển sang chế độ kỹ thuật.</p></div>
+      <div className="cad-mode-switch">
+        <button className={mode === 'beginner' ? 'active' : ''} onClick={() => setMode('beginner')}>🧩 Beginner</button>
+        <button className={mode === 'advanced' ? 'active' : ''} onClick={() => setMode('advanced')}>⌘ Advanced</button>
+      </div>
+    </div>
+
+    {mode === 'beginner' && <div className="cad-beginner">
+      <div className="cad-beginner-toolbar">
+        <div><b>Block Library</b><span>Kéo khối vào vùng lắp ráp</span></div>
+        <div className="cad-template-buttons">{templates.map(template => <button key={template.label} onClick={() => setParts(template.parts)}>{template.label}</button>)}</div>
+      </div>
+      <div className="cad-beginner-layout">
+        <aside className="cad-block-library">
+          <div className="cad-library-title">LINH KIỆN</div>
+          {[
+            { name: 'Chassis', type: 'Structure', icon: '▰' },
+            { name: 'DC Motor', type: 'Motor', icon: '⚙' },
+            { name: 'Servo', type: 'Actuator', icon: '↻' },
+            { name: 'Controller', type: 'Electronics', icon: '▦' },
+            { name: 'Distance Sensor', type: 'Sensor', icon: '◉' },
+            { name: 'Wheel', type: 'Structure', icon: '◍' },
+          ].map(item => <div className={`cad-drag-block type-${item.type.toLowerCase()}`} key={item.name} draggable onDragStart={event => event.dataTransfer.setData('application/robotics-part', JSON.stringify({ ...item, quantity: 1 }))}><span>{item.icon}</span><b>{item.name}</b><small>{item.type}</small></div>)}
+          <div className="cad-library-tip">Kéo linh kiện sang vùng lắp ráp. Chọn mẫu để tạo nhanh một robot cơ bản.</div>
+        </aside>
+        <div className="cad-assembly-area" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}>
+          <div className="cad-assembly-title"><div><b>Workspace · Assembly</b><span>{parts.length} nhóm linh kiện</span></div><button onClick={() => setParts([])}>Xóa tất cả</button></div>
+          {parts.length === 0 ? <div className="cad-drop-empty"><Cuboid size={32}/><b>Thả linh kiện vào đây</b><span>Hoặc chọn một mẫu robot phía trên</span></div> : <div className="cad-part-list">{parts.map((part, index) => <div className="cad-part-row" key={`${part.name}-${index}`}><span className="cad-part-symbol">{/motor|actuator/i.test(part.type) ? '⚙' : /sensor/i.test(part.type) ? '◉' : /electronic/i.test(part.type) ? '▦' : '▰'}</span><div><b>{part.name}</b><small>{part.type}</small></div><label>Qty <input type="number" min="1" max="20" value={part.quantity} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(20, Number(event.target.value) || 1)) } : item))}/></label><button aria-label={`Xóa ${part.name}`} onClick={() => setParts(parts.filter((_, i) => i !== index))}>×</button></div>)}</div>}
+          <div className="cad-assembly-drop-note">＋ Thả thêm khối ở bất kỳ đâu trong vùng này</div>
+        </div>
+      </div>
+      <div className="cad-preview-section"><div className="cad-subhead"><b>3D Preview</b><span>Preview được tạo từ danh sách linh kiện</span></div><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
+      <div className="cad-bottom-actions"><button className="project-save-btn" disabled={busy} onClick={onSaveCad}><Save size={15}/>{busy ? 'Đang lưu…' : 'Lưu thiết kế'}</button><button className="cad-test-btn" onClick={runTest}><Check size={15}/> Test cấu hình</button></div>
+    </div>}
+
+    {mode === 'advanced' && <div className="cad-advanced">
+      <div className="cad-advanced-workbench">
+        <div className="cad-file-tree"><b>EXPLORER</b><span>▾ { 'robot-project' }</span><small>▣ project.json</small><small>▣ cad/assembly.json</small><small>▣ firmware/rover_firmware.ino</small></div>
+        <div className="cad-advanced-editor"><div className="cad-editor-tab"><span>▣ assembly.json</span><button onClick={onSaveCad}>Lưu CAD</button></div><textarea spellCheck={false} value={cad} onChange={event => setCad(event.target.value)}/><div className="cad-editor-tab"><span>⌘ rover_firmware.ino</span><button onClick={onSaveCode}>Lưu firmware</button></div><textarea className="cad-firmware-editor" spellCheck={false} value={code} onChange={event => setCode(event.target.value)}/></div>
+      </div>
+      <div className="cad-preview-section"><div className="cad-subhead"><b>Test Preview</b><span>Kiểm tra cấu hình và xem assembly 3D</span><button className="cad-test-btn" onClick={runTest}><Check size={14}/> Run Test</button></div><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D preview · Generated from assembly.json</div></div></div>
+      <div className="cad-terminal"><div className="cad-terminal-head"><span>⌘ TERMINAL</span><button onClick={() => setTerminal([])}>Clear</button></div><div className="cad-terminal-output">{terminal.map((line, index) => <div key={index}>{line}</div>)}</div><div className="cad-terminal-input"><span>$</span><input value={command} onChange={event => setCommand(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') runCommand() }} placeholder="Nhập help, ls, build hoặc test…"/><button onClick={runCommand}>Run</button></div></div>
+      <div className="cad-advanced-note">Terminal hiện là console mô phỏng lệnh của workspace; chưa thực thi shell hoặc biên dịch firmware thật.</div>
+    </div>}
   </div>
 }
 
@@ -272,11 +399,7 @@ export default function ProjectWorkspace({ projectId }: { projectId: string }) {
           </div>
           <div className="project-privacy-card"><LockKeyhole size={18}/><div><b>{project.visibility === 'public' ? 'Dự án đang được chia sẻ' : 'Dự án đang ở chế độ riêng tư'}</b><p>{project.visibility === 'public' ? 'Người có liên kết template có thể xem toàn bộ nội dung dự án đã lưu.' : 'Chỉ tài khoản tạo dự án mới có thể mở workspace này.'}</p></div></div>
         </div>}
-        {activeTab === 'cad' && <div className="project-editor-panel">
-          <div className="project-panel-heading"><div><div className="project-eyebrow">DESIGN ENVIRONMENT</div><h2><Cuboid size={20}/> CAD Studio</h2><p>Dữ liệu thiết kế được lưu bên trong dự án này.</p></div><button className="project-save-btn" disabled={busy} onClick={() => saveFile('cad', cad)}><Save size={15}/> {busy ? 'Đang lưu…' : 'Lưu CAD'}</button></div>
-          <div className="project-cad-preview"><CadViewport/><div className="project-cad-caption">Interactive 3D viewport · Orbit / Zoom · mm · Demo assembly</div></div>
-          <label className="project-field-label">Dữ liệu mô hình / linh kiện</label><textarea className="project-data-editor" spellCheck={false} value={cad} onChange={event => setCad(event.target.value)}/>
-        </div>}
+        {activeTab === 'cad' && <div className="project-editor-panel"><CadStudio cad={cad} setCad={setCad} code={code} setCode={setCode} busy={busy} onSaveCad={() => saveFile('cad', cad)} onSaveCode={() => saveFile('firmware', code)}/></div>}
         {activeTab === 'code' && <div className="project-editor-panel">
           <div className="project-panel-heading"><div><div className="project-eyebrow">FIRMWARE ENVIRONMENT</div><h2><Code2 size={20}/> Code Studio</h2><p>Firmware này thuộc riêng dự án “{project.name}”.</p></div><button className="project-save-btn" disabled={busy} onClick={() => saveFile('firmware', code)}><Save size={15}/> {busy ? 'Đang lưu…' : 'Lưu firmware'}</button></div>
           <div className="project-code-toolbar"><span><FileCode2 size={15}/> rover_firmware.ino</span><span>C++ · Arduino</span></div><textarea className="project-code-editor" spellCheck={false} value={code} onChange={event => setCode(event.target.value)}/>
@@ -308,7 +431,7 @@ export function ProjectTemplateView({ payload }: { payload: Payload }) {
       </nav>
       <section className="template-content">
         {tab === 'overview' && <><h2>Tổng quan dự án</h2><p>{project.description || 'Không có mô tả bổ sung.'}</p><div className="template-resource-grid"><button onClick={()=>setTab('cad')}><Cuboid size={22}/><b>CAD Studio</b><span>{files.some(file=>file.kind==='cad')?'Có dữ liệu thiết kế':'Chưa có dữ liệu thiết kế'}</span></button><button onClick={()=>setTab('firmware')}><Code2 size={22}/><b>Code Studio</b><span>{files.some(file=>file.kind==='firmware')?'Có firmware trong dự án':'Chưa có firmware'}</span></button><button onClick={()=>setTab('simulation')}><Sparkles size={22}/><b>Mô phỏng</b><span>{otherFiles.some(file=>file.kind==='simulation')?'Có dữ liệu mô phỏng':'Chưa có dữ liệu mô phỏng'}</span></button><button onClick={()=>setTab('documents')}><FileCode2 size={22}/><b>Tài liệu</b><span>{otherFiles.filter(file=>file.kind==='document').length} tài liệu được lưu</span></button></div></>}
-        {tab === 'cad' && <><h2>CAD Studio · Mô hình 3D</h2><p>Viewport xem trước mô hình được chia sẻ cùng dự án. Bản xem hiện là assembly demo; metadata CAD ở dưới.</p><div className="project-cad-preview"><CadViewport/><div className="project-cad-caption">Interactive 3D preview · Read only</div></div><pre>{cad}</pre></>}
+        {tab === 'cad' && <><h2>CAD Studio · Mô hình 3D</h2><p>Viewport xem trước mô hình được chia sẻ cùng dự án. Bản xem hiện là assembly demo; metadata CAD ở dưới.</p><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D preview · Read only</div></div><pre>{cad}</pre></>}
         {tab === 'firmware' && <><h2>Code Studio · Firmware</h2><p>Firmware là một phần của dự án được chia sẻ.</p><pre>{firmware}</pre></>}
         {tab === 'simulation' && <><h2>Dữ liệu mô phỏng</h2><p>{otherFiles.find(file=>file.kind==='simulation')?.content || 'Chưa có dữ liệu mô phỏng được lưu.'}</p></>}
         {tab === 'documents' && <><h2>Tài liệu dự án</h2>{otherFiles.filter(file=>file.kind==='document').length ? otherFiles.filter(file=>file.kind==='document').map(file=><article key={file.id}><h3>{file.name}</h3><pre>{file.content}</pre></article>) : <p>Chưa có tài liệu được lưu trong dự án.</p>}</>}
