@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, Bot, Boxes, Check, Code2, Cuboid, Cpu, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck, UserRound, Wrench } from 'lucide-react'
 import App from './App'
+import ProjectWorkspace, { ProjectTemplateRoute } from './ProjectWorkspace'
 
 type User = { id: string; email: string; name: string }
 type AuthMode = 'login' | 'signup'
@@ -147,6 +148,10 @@ export default function AuthGate() {
 
   if (checking) return <div className="auth-loading"><LoaderCircle className="spin" size={25}/> Đang tải Robotics Hub…</div>
   const onDashboardRoute = route === '/dashboard' || route.startsWith('/dashboard/')
+  const projectRoute = route.match(/^\\/dashboard\\/project\\/([^/]+)\\/?$/)
+  const templateRoute = route.match(/^\\/template\\/([^/]+)\\/?$/)
+  if (templateRoute) return <ProjectTemplateRoute projectId={decodeURIComponent(templateRoute[1])}/>
+  if (user && projectRoute) return <ProjectWorkspace projectId={decodeURIComponent(projectRoute[1])}/>
   if (user && onDashboardRoute) return <App user={user} onLogout={logout}/>
   if (!onDashboardRoute && screen === 'landing') return <Landing user={user} onEnter={() => user ? navigate('/dashboard/') : openAuth('login')} onSignup={() => openAuth('signup')} onLogout={logout}/>
 
