@@ -43,7 +43,7 @@ void loop() {
 function App({ user, onLogout }: { user: { name: string; email: string }; onLogout: () => void }) {
   const pageFromPath = () => {
     const slug = window.location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0]
-    return slug || 'overview'
+    return slug === 'code' ? 'cad' : slug || 'overview'
   }
   const [page, setPageState] = useState(pageFromPath)
   function navigatePage(nextPage: string) {
