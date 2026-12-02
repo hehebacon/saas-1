@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ArrowLeft, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, Grid3X3, LockKeyhole, RotateCcw, Save, Share2, ShieldCheck, Sparkles } from 'lucide-react'
+import { ADVANCED_APP_URL, MAIN_APP_URL, PROGRAM_APP_URL } from './studioUrls'
 
 type Project = { id: string; name: string; description: string; visibility: 'private' | 'public'; created_at: string; updated_at: string }
 type ProjectFile = { id: string; kind: string; name: string; content: string; version: number }
@@ -169,7 +170,7 @@ function CadViewport({ cadData }: { cadData: string }) {
   </div>
 }
 
-function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, initialMode }: {
+function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, initialMode, projectId }: {
   cad: string
   setCad: (value: string) => void
   code: string
@@ -178,8 +179,9 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
   onSaveCad: () => void
   onSaveCode: () => void
   initialMode: 'beginner' | 'advanced'
+  projectId: string
 }) {
-  const [mode, setMode] = useState<'beginner' | 'advanced'>(initialMode)
+  const mode = initialMode
   const [terminal, setTerminal] = useState<string[]>(['Robotics Hub Test Console v0.1', 'Workspace ready. Chọn Test để kiểm tra cấu hình CAD.'])
   const [command, setCommand] = useState('')
   const parts = readCadParts(cad)
@@ -223,11 +225,8 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
 
   return <div className="cad-studio">
     <div className="cad-studio-head">
-      <div><div className="project-eyebrow">ROBOT DESIGN WORKSPACE</div><h2><Cuboid size={20}/> CAD Studio</h2><p>Một mô hình 3D dùng chung — chỉnh bằng Program hoặc Code.</p></div>
-      <div className="cad-mode-switch">
-        <button className={mode === 'beginner' ? 'active' : ''} onClick={() => setMode('beginner')}>Edit with Program</button>
-        <button className={mode === 'advanced' ? 'active' : ''} onClick={() => setMode('advanced')}>Edit with Code</button>
-      </div>
+      <div><div className="project-eyebrow">ROBOT DESIGN WORKSPACE</div><h2><Cuboid size={20}/> CAD Studio</h2><p>{mode === 'beginner' ? 'Kéo thả linh kiện và lắp ráp trực quan.' : 'Chỉnh sửa dữ liệu CAD và firmware bằng code.'}</p></div>
+      <div className="cad-mode-switch"><a href={`${mode === 'beginner' ? ADVANCED_APP_URL : PROGRAM_APP_URL}/project/${encodeURIComponent(projectId)}`}>{mode === 'beginner' ? 'Open Advanced' : 'Open Program'} <ArrowRight size={14}/></a></div>
     </div>
 
     {mode === 'beginner' && <div className="cad-beginner">
@@ -347,7 +346,7 @@ export default function ProjectWorkspace({ projectId, editorMode }: { projectId:
   }
 
   async function copyShareLink() {
-    const url = `${window.location.origin}/template/${projectId}`
+    const url = `${MAIN_APP_URL}/template/${projectId}`
     try {
       await navigator.clipboard.writeText(url)
       setNotice('Đã sao chép liên kết template của dự án.')
@@ -362,7 +361,7 @@ export default function ProjectWorkspace({ projectId, editorMode }: { projectId:
 
   return <main className="project-shell">
     <header className="project-topbar">
-      <a className="project-back" href="/dashboard/projects"><ArrowLeft size={16}/> Dự án của tôi</a>
+      <a className="project-back" href={`${MAIN_APP_URL}/dashboard/projects`}><ArrowLeft size={16}/> Dự án của tôi</a>
       <div className="project-brand"><Bot size={19}/> robotics<span>hub</span></div>
       <div className="project-owner-actions">
         <span className={project.visibility === 'public' ? 'project-status public' : 'project-status'}>{project.visibility === 'public' ? <Globe2 size={13}/> : <LockKeyhole size={13}/>} {project.visibility === 'public' ? 'Public' : 'Private'}</span>
@@ -396,7 +395,7 @@ export default function ProjectWorkspace({ projectId, editorMode }: { projectId:
           </div>
           <div className="project-privacy-card"><LockKeyhole size={18}/><div><b>{project.visibility === 'public' ? 'Dự án đang được chia sẻ' : 'Dự án đang ở chế độ riêng tư'}</b><p>{project.visibility === 'public' ? 'Người có liên kết template có thể xem toàn bộ nội dung dự án đã lưu.' : 'Chỉ tài khoản tạo dự án mới có thể mở workspace này.'}</p></div></div>
         </div>}
-        {activeTab === 'cad' && <div className="project-editor-panel"><CadStudio cad={cad} setCad={setCad} code={code} setCode={setCode} busy={busy} onSaveCad={() => saveFile('cad', cad)} onSaveCode={() => saveFile('firmware', code)} initialMode={editorMode === 'advanced' ? 'advanced' : 'beginner'}/></div>}
+        {activeTab === 'cad' && <div className="project-editor-panel"><CadStudio projectId={projectId} cad={cad} setCad={setCad} code={code} setCode={setCode} busy={busy} onSaveCad={() => saveFile('cad', cad)} onSaveCode={() => saveFile('firmware', code)} initialMode={editorMode === 'advanced' ? 'advanced' : 'beginner'}/></div>}
         {activeTab === 'code' && <div className="project-editor-panel">
           <div className="project-panel-heading"><div><div className="project-eyebrow">FIRMWARE ENVIRONMENT</div><h2><Code2 size={20}/> Code Studio</h2><p>Firmware này thuộc riêng dự án “{project.name}”.</p></div><button className="project-save-btn" disabled={busy} onClick={() => saveFile('firmware', code)}><Save size={15}/> {busy ? 'Đang lưu…' : 'Lưu firmware'}</button></div>
           <div className="project-code-toolbar"><span><FileCode2 size={15}/> rover_firmware.ino</span><span>C++ · Arduino</span></div><textarea className="project-code-editor" spellCheck={false} value={code} onChange={event => setCode(event.target.value)}/>
