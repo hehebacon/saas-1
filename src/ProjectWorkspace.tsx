@@ -222,16 +222,16 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: 
 
   return <div className="cad-studio">
     <div className="cad-studio-head">
-      <div><div className="project-eyebrow">ROBOT DESIGN WORKSPACE</div><h2><Cuboid size={20}/> CAD Studio</h2><p>Thiết kế bằng khối kéo-thả hoặc chuyển sang chế độ kỹ thuật.</p></div>
+      <div><div className="project-eyebrow">ROBOT DESIGN WORKSPACE</div><h2><Cuboid size={20}/> CAD Studio</h2><p>Một mô hình 3D dùng chung — chỉnh bằng Program hoặc Code.</p></div>
       <div className="cad-mode-switch">
-        <button className={mode === 'beginner' ? 'active' : ''} onClick={() => setMode('beginner')}>🧩 Beginner</button>
-        <button className={mode === 'advanced' ? 'active' : ''} onClick={() => setMode('advanced')}>⌘ Advanced</button>
+        <button className={mode === 'beginner' ? 'active' : ''} onClick={() => setMode('beginner')}>Edit with Program</button>
+        <button className={mode === 'advanced' ? 'active' : ''} onClick={() => setMode('advanced')}>Edit with Code</button>
       </div>
     </div>
 
     {mode === 'beginner' && <div className="cad-beginner">
       <div className="cad-beginner-toolbar">
-        <div><b>Block Library</b><span>Kéo khối vào vùng lắp ráp</span></div>
+        <div><b>Block Library</b><span>Kéo linh kiện thẳng vào mô hình 3D</span></div>
         <div className="cad-template-buttons">{templates.map(template => <button key={template.label} onClick={() => setParts(template.parts)}>{template.label}</button>)}</div>
       </div>
       <div className="cad-beginner-layout">
@@ -245,7 +245,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: 
             { name: 'Distance Sensor', type: 'Sensor', icon: '◉' },
             { name: 'Wheel', type: 'Structure', icon: '◍' },
           ].map(item => <div className={`cad-drag-block type-${item.type.toLowerCase()}`} key={item.name} draggable onDragStart={event => event.dataTransfer.setData('application/robotics-part', JSON.stringify({ ...item, quantity: 1 }))}><span>{item.icon}</span><b>{item.name}</b><small>{item.type}</small></div>)}
-          <div className="cad-library-tip">Kéo linh kiện sang vùng lắp ráp. Chọn mẫu để tạo nhanh một robot cơ bản.</div>
+          <div className="cad-library-tip">Kéo linh kiện trực tiếp vào preview 3D. Chọn mẫu để bắt đầu nhanh.</div>
         </aside>
         <div className="cad-assembly-area" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}>
           <div className="cad-assembly-title"><div><b>Workspace · Assembly</b><span>{parts.length} nhóm linh kiện</span></div><button onClick={() => setParts([])}>Xóa tất cả</button></div>
@@ -253,7 +253,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: 
           <div className="cad-assembly-drop-note">＋ Thả thêm khối ở bất kỳ đâu trong vùng này</div>
         </div>
       </div>
-      <div className="cad-preview-section"><div className="cad-subhead"><b>3D Preview</b><span>Preview được tạo từ danh sách linh kiện</span></div><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
+      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Editor</b><span>Thả linh kiện trực tiếp vào mô hình — dữ liệu đồng bộ với Code</span></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad}/><div className="cad-preview-drop-hint">＋ Thả linh kiện vào đây để thêm trực tiếp vào mô hình</div><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
       <div className="cad-bottom-actions"><button className="project-save-btn" disabled={busy} onClick={onSaveCad}><Save size={15}/>{busy ? 'Đang lưu…' : 'Lưu thiết kế'}</button><button className="cad-test-btn" onClick={runTest}><Check size={15}/> Test cấu hình</button></div>
     </div>}
 
@@ -262,7 +262,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: 
         <div className="cad-file-tree"><b>EXPLORER</b><span>▾ { 'robot-project' }</span><small>▣ project.json</small><small>▣ cad/assembly.json</small><small>▣ firmware/rover_firmware.ino</small></div>
         <div className="cad-advanced-editor"><div className="cad-editor-tab"><span>▣ assembly.json</span><button onClick={onSaveCad}>Lưu CAD</button></div><textarea spellCheck={false} value={cad} onChange={event => setCad(event.target.value)}/><div className="cad-editor-tab"><span>⌘ rover_firmware.ino</span><button onClick={onSaveCode}>Lưu firmware</button></div><textarea className="cad-firmware-editor" spellCheck={false} value={code} onChange={event => setCode(event.target.value)}/></div>
       </div>
-      <div className="cad-preview-section"><div className="cad-subhead"><b>Test Preview</b><span>Kiểm tra cấu hình và xem assembly 3D</span><button className="cad-test-btn" onClick={runTest}><Check size={14}/> Run Test</button></div><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D preview · Generated from assembly.json</div></div></div>
+      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Preview</b><span>Code và Program cùng điều khiển một assembly</span><button className="cad-test-btn" onClick={runTest}><Check size={14}/> Run Test</button></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad}/><div className="cad-preview-drop-hint">＋ Thả linh kiện trực tiếp vào preview để cập nhật assembly</div><div className="project-cad-caption">Interactive 3D preview · Generated from assembly.json</div></div></div>
       <div className="cad-terminal"><div className="cad-terminal-head"><span>⌘ TERMINAL</span><button onClick={() => setTerminal([])}>Clear</button></div><div className="cad-terminal-output">{terminal.map((line, index) => <div key={index}>{line}</div>)}</div><div className="cad-terminal-input"><span>$</span><input value={command} onChange={event => setCommand(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') runCommand() }} placeholder="Nhập help, ls, build hoặc test…"/><button onClick={runCommand}>Run</button></div></div>
       <div className="cad-advanced-note">Terminal hiện là console mô phỏng lệnh của workspace; chưa thực thi shell hoặc biên dịch firmware thật.</div>
     </div>}
