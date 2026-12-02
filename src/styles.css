@@ -144,3 +144,70 @@
 .cad-axis-widget b{color:#8fe0c8}
 .project-cad-caption{display:flex;align-items:center;justify-content:space-between;gap:12px}
 @media(max-width:600px){.cad-viewport-wrap{height:350px}.cad-view-hint{max-width:72%;line-height:1.5}.cad-axis-widget{right:10px;bottom:10px}}
+
+
+/* CAD Studio: Scratch-like beginner blocks and advanced IDE */
+.cad-studio{display:flex;flex-direction:column;gap:17px}
+.cad-studio-head{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.cad-studio-head h2{display:flex;align-items:center;gap:9px;font:600 21px 'Space Grotesk';margin:8px 0;color:#e8f0f4}
+.cad-studio-head h2 svg{color:#80dccc}
+.cad-studio-head p{font-size:10px;color:#8b9dad;margin:0}
+.cad-mode-switch{display:flex;gap:5px;padding:4px;border:1px solid #314554;border-radius:9px;background:#101a24}
+.cad-mode-switch button{padding:9px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:#91a5b5;font-size:10px;cursor:pointer}
+.cad-mode-switch button.active{background:#24443f;border-color:#3c756a;color:#a3eadc}
+.cad-beginner,.cad-advanced{display:flex;flex-direction:column;gap:13px}
+.cad-beginner-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid #2d4351;border-radius:9px;background:#172530}
+.cad-beginner-toolbar>div:first-child{display:flex;flex-direction:column;gap:4px}
+.cad-beginner-toolbar b,.cad-subhead b{font-size:11px;color:#dce8ed}
+.cad-beginner-toolbar span,.cad-subhead span{font-size:9px;color:#8298a8}
+.cad-template-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.cad-template-buttons button{padding:7px 9px;border:1px solid #3a5964;border-radius:6px;background:#1b3039;color:#9bded3;font-size:9px;cursor:pointer}
+.cad-template-buttons button:hover{background:#25464b}
+.cad-beginner-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;min-height:360px}
+.cad-block-library,.cad-assembly-area{border:1px solid #304553;border-radius:9px;background:#111c26;padding:12px}
+.cad-library-title{font:9px 'DM Mono';letter-spacing:1.2px;color:#8297a7;margin-bottom:10px}
+.cad-drag-block{display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:7px;padding:9px;margin-bottom:7px;border:1px solid #3c5360;border-left:3px solid #66bcae;border-radius:6px;background:#1a2c38;color:#dce9ed;cursor:grab;user-select:none}
+.cad-drag-block:active{cursor:grabbing}
+.cad-drag-block>span{grid-row:span 2;font-size:18px;color:#83ddcc;text-align:center}
+.cad-drag-block b{font-size:10px}.cad-drag-block small{font-size:8px;color:#8197a8}
+.cad-drag-block.type-motor,.cad-drag-block.type-actuator{border-left-color:#d6a765}
+.cad-drag-block.type-sensor{border-left-color:#7baee0}
+.cad-drag-block.type-electronics{border-left-color:#ad91dc}
+.cad-library-tip{margin-top:12px;color:#708798;font-size:9px;line-height:1.6}
+.cad-assembly-area{min-width:0;background-color:#111c26;background-image:radial-gradient(#385061 1px,transparent 1px);background-size:18px 18px}
+.cad-assembly-title{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #2d414e}
+.cad-assembly-title>div{display:flex;align-items:center;gap:10px}.cad-assembly-title b{font-size:10px;color:#d9e6eb}.cad-assembly-title span{font-size:9px;color:#8196a7}
+.cad-assembly-title button,.cad-terminal-head button{border:0;background:transparent;color:#8ba1b0;font-size:9px;cursor:pointer}
+.cad-drop-empty{min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#76cfc1}
+.cad-drop-empty b{font-size:11px;color:#c5d8df}.cad-drop-empty span{font-size:9px;color:#7f95a6}
+.cad-part-list{display:flex;flex-direction:column;gap:7px;padding:12px 0}
+.cad-part-row{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #344b59;border-radius:7px;background:#1a2a35}
+.cad-part-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:#28443f;color:#91e1d2;font-size:16px}
+.cad-part-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}.cad-part-row>div b{font-size:10px;color:#d9e6ec}.cad-part-row>div small{font-size:8px;color:#849aaa}
+.cad-part-row label{display:flex;align-items:center;gap:5px;margin-left:auto;color:#8298a8;font-size:9px}
+.cad-part-row input{width:43px;padding:5px;border:1px solid #3a5260;border-radius:5px;background:#0e1821;color:#dce9ee;font-size:10px}
+.cad-part-row>button{border:0;background:transparent;color:#d28d91;font-size:18px;cursor:pointer}
+.cad-assembly-drop-note{padding:9px;border:1px dashed #3d6265;border-radius:6px;text-align:center;color:#78bcb4;font-size:9px}
+.cad-preview-section{display:flex;flex-direction:column;gap:8px}
+.cad-subhead{display:flex;align-items:center;gap:10px}.cad-subhead span{margin-right:auto}
+.cad-subhead .cad-test-btn{margin-left:auto}
+.cad-bottom-actions{display:flex;justify-content:flex-end;gap:8px}
+.cad-test-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid #426d67;border-radius:7px;background:#1d3938;color:#9de5d8;font-size:10px;cursor:pointer}
+.cad-advanced-workbench{display:grid;grid-template-columns:185px minmax(0,1fr);border:1px solid #304553;border-radius:9px;overflow:hidden;background:#101923}
+.cad-file-tree{display:flex;flex-direction:column;gap:11px;padding:14px;border-right:1px solid #2d414e;background:#141f2a}
+.cad-file-tree b{font:9px 'DM Mono';letter-spacing:1.2px;color:#8095a5;margin-bottom:5px}
+.cad-file-tree span{font-size:10px;color:#d2e0e6}.cad-file-tree small{padding-left:12px;color:#8da3b2;font-size:9px}
+.cad-advanced-editor{min-width:0}
+.cad-editor-tab{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid #2b3e4c;background:#192632;color:#a7bac7;font-size:9px}
+.cad-editor-tab button{border:0;background:transparent;color:#8edaca;font-size:9px;cursor:pointer}
+.cad-advanced-editor textarea{display:block;width:100%;height:220px;resize:vertical;border:0;border-bottom:1px solid #2b3e4c;outline:0;padding:13px;background:#0d151e;color:#c8d9e4;font:10px/1.65 'DM Mono',monospace;tab-size:2}
+.cad-advanced-editor textarea.cad-firmware-editor{height:270px}
+.cad-terminal{border:1px solid #354957;border-radius:8px;overflow:hidden;background:#0b1219}
+.cad-terminal-head{display:flex;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #293c49;background:#18242e;color:#9eb3c1;font:9px 'DM Mono';letter-spacing:1px}
+.cad-terminal-output{height:130px;overflow:auto;padding:12px;color:#9bb7b6;font:9px/1.8 'DM Mono',monospace}
+.cad-terminal-output>div{white-space:pre-wrap;overflow-wrap:anywhere}
+.cad-terminal-input{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid #293c49;color:#82d9c8}
+.cad-terminal-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#d4e3e8;font:10px 'DM Mono'}
+.cad-terminal-input button{padding:6px 11px;border:1px solid #3d7068;border-radius:5px;background:#1d3b38;color:#9be6d8;font-size:9px;cursor:pointer}
+.cad-advanced-note{color:#718797;font-size:9px;line-height:1.5}
+@media(max-width:760px){.cad-studio-head,.cad-beginner-toolbar{align-items:flex-start;flex-direction:column}.cad-beginner-layout,.cad-advanced-workbench{grid-template-columns:1fr}.cad-block-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cad-library-title,.cad-library-tip{grid-column:1/-1}.cad-drag-block{margin:0}.cad-file-tree{display:none}.cad-subhead{flex-wrap:wrap}}
