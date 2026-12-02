@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { ArrowLeft, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, Grid3X3, LockKeyhole, RotateCcw, Save, Share2, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, Grid3X3, LockKeyhole, RotateCcw, Save, Share2, ShieldCheck, Sparkles } from 'lucide-react'
 import { ADVANCED_APP_URL, MAIN_APP_URL, PROGRAM_APP_URL } from './studioUrls'
 
 type Project = { id: string; name: string; description: string; visibility: 'private' | 'public'; created_at: string; updated_at: string }
