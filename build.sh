@@ -10,6 +10,8 @@ usage() {
 Robotics Hub build helper
   bash build.sh install
   bash build.sh build
+  bash build.sh build-program
+  bash build.sh build-advanced
   bash build.sh dev
   bash build.sh preview
   bash build.sh d1-setup
@@ -78,6 +80,18 @@ case "${1:-build}" in
     echo "==> Building Pages application (D1 migrations are managed separately)..."
     npm run typecheck
     npm run build
+    ;;
+  build-program)
+    npm install
+    npm run typecheck
+    echo "==> Building standalone Robotics Hub Program app..."
+    npx vite build --config vite.program.config.ts
+    ;;
+  build-advanced)
+    npm install
+    npm run typecheck
+    echo "==> Building standalone Robotics Hub Advanced app..."
+    npx vite build --config vite.advanced.config.ts
     ;;
   dev) npm run dev ;;
   preview) npm run preview ;;
