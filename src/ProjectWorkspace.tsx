@@ -148,12 +148,10 @@ export default function ProjectWorkspace({ projectId }: { projectId: string }) {
     <div className="project-workspace-layout">
       <aside className="project-workspace-nav">
         <div className="project-nav-label">PROJECT</div>
-        {([
-          ['overview', 'Tổng quan', Bot],
-          ['cad', 'CAD Studio', Cuboid],
-          ['code', 'Code Studio', Code2],
-          ['simulation', 'Mô phỏng', Sparkles],
-        ] as const).map(([id, label, Icon]) => <button key={id} className={activeTab === id ? 'selected' : ''} onClick={() => setActiveTab(id)}><Icon size={16}/>{label}</button>)}
+        <button className={activeTab === 'overview' ? 'selected' : ''} onClick={() => setActiveTab('overview')}><Bot size={16}/>Tổng quan</button>
+        <button className={activeTab === 'cad' ? 'selected' : ''} onClick={() => setActiveTab('cad')}><Cuboid size={16}/>CAD Studio</button>
+        <button className={activeTab === 'code' ? 'selected project-nav-nested' : 'project-nav-nested'} onClick={() => setActiveTab('code')}><Code2 size={15}/>Code Studio</button>
+        <button className={activeTab === 'simulation' ? 'selected' : ''} onClick={() => setActiveTab('simulation')}><Sparkles size={16}/>Mô phỏng</button>
         <div className="project-nav-divider"/>
         <div className="project-nav-label">PROJECT DATA</div>
         <div className="project-file-status"><Cuboid size={14}/><span>CAD data</span><b>{cadFile ? 'Saved' : 'New'}</b></div>
@@ -197,7 +195,11 @@ export function ProjectTemplateView({ payload }: { payload: Payload }) {
     <section className="template-hero"><div className="project-eyebrow">SHARED ROBOTICS PROJECT</div><h1>{project.name}</h1><p>{project.description || 'Dự án robotics được chia sẻ trên Robotics Hub.'}</p><div className="template-meta"><span><Eye size={14}/> Chế độ xem công khai</span><span><Cuboid size={14}/> Toàn bộ dự án</span></div></section>
     <div className="template-layout">
       <nav className="template-tabs">
-        {([['overview','Tổng quan'],['cad','CAD Studio'],['firmware','Code Studio'],['simulation','Mô phỏng'],['documents','Tài liệu']] as const).map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}
+        <button className={tab==='overview'?'active':''} onClick={()=>setTab('overview')}>Tổng quan</button>
+        <button className={tab==='cad'?'active':''} onClick={()=>setTab('cad')}>CAD Studio</button>
+        <button className={tab==='firmware'?'active template-tab-nested':''} onClick={()=>setTab('firmware')}>Code Studio</button>
+        <button className={tab==='simulation'?'active':''} onClick={()=>setTab('simulation')}>Mô phỏng</button>
+        <button className={tab==='documents'?'active':''} onClick={()=>setTab('documents')}>Tài liệu</button>
       </nav>
       <section className="template-content">
         {tab === 'overview' && <><h2>Tổng quan dự án</h2><p>{project.description || 'Không có mô tả bổ sung.'}</p><div className="template-resource-grid"><button onClick={()=>setTab('cad')}><Cuboid size={22}/><b>CAD Studio</b><span>{files.some(file=>file.kind==='cad')?'Có dữ liệu thiết kế':'Chưa có dữ liệu thiết kế'}</span></button><button onClick={()=>setTab('firmware')}><Code2 size={22}/><b>Code Studio</b><span>{files.some(file=>file.kind==='firmware')?'Có firmware trong dự án':'Chưa có firmware'}</span></button><button onClick={()=>setTab('simulation')}><Sparkles size={22}/><b>Mô phỏng</b><span>{otherFiles.some(file=>file.kind==='simulation')?'Có dữ liệu mô phỏng':'Chưa có dữ liệu mô phỏng'}</span></button><button onClick={()=>setTab('documents')}><FileCode2 size={22}/><b>Tài liệu</b><span>{otherFiles.filter(file=>file.kind==='document').length} tài liệu được lưu</span></button></div></>}
