@@ -284,6 +284,7 @@ export default function ProjectWorkspace({ projectId, editorMode }: { projectId:
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [shareBusy, setShareBusy] = useState(false)
+  const lastSyncedRef = useRef({ cad: starterCad, code: starterCode })
 
   useEffect(() => {
     let alive = true
@@ -292,11 +293,42 @@ export default function ProjectWorkspace({ projectId, editorMode }: { projectId:
       setPayload(data)
       const firmware = data.files.find(file => file.kind === 'firmware')
       const cadFile = data.files.find(file => file.kind === 'cad')
-      if (firmware) setCode(firmware.content)
-      if (cadFile) setCad(cadFile.content)
+      const savedCode = firmware?.content || starterCode
+      const savedCad = cadFile?.content || starterCad
+      lastSyncedRef.current = { cad: savedCad, code: savedCode }
+      setCode(savedCode)
+      setCad(savedCad)
     }).catch(error => { if (alive) setNotice(error instanceof Error ? error.message : 'Không thể tải workspace.') })
     return () => { alive = false }
   }, [projectId])
+
+  // Poll the shared project record so Program and Advanced reflect each other's saved edits.
+  useEffect(() => {
+    if (!payload) return
+    let alive = true
+    let inFlight = false
+    const sync = async () => {
+      if (inFlight) return
+      inFlight = true
+      try {
+        const remote = await readProject(projectId)
+        if (!alive) return
+        const remoteCad = remote.files.find(file => file.kind === 'cad')?.content || starterCad
+        const remoteCode = remote.files.find(file => file.kind === 'firmware')?.content || starterCode
+        const previous = lastSyncedRef.current
+        setCad(local => local === previous.cad ? remoteCad : local)
+        setCode(local => local === previous.code ? remoteCode : local)
+        lastSyncedRef.current = { cad: remoteCad, code: remoteCode }
+        setPayload(current => current ? { ...current, project: remote.project, files: remote.files, isOwner: remote.isOwner } : remote)
+      } catch {
+        // A temporary network failure should not interrupt editing.
+      } finally {
+        inFlight = false
+      }
+    }
+    const timer = window.setInterval(() => { void sync() }, 2500)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [projectId, payload !== null])
 
   const projectFiles = payload?.files ?? []
   const firmwareFile = projectFiles.find(file => file.kind === 'firmware')
@@ -315,6 +347,10 @@ export default function ProjectWorkspace({ projectId, editorMode }: { projectId:
       if (!response.ok) throw new Error(data.error || 'Không thể lưu dữ liệu.')
       const refreshed = await readProject(projectId)
       setPayload(refreshed)
+      lastSyncedRef.current = {
+        cad: refreshed.files.find(file => file.kind === 'cad')?.content || starterCad,
+        code: refreshed.files.find(file => file.kind === 'firmware')?.content || starterCode,
+      }
       setNotice(kind === 'cad' ? 'Đã lưu dữ liệu CAD vào dự án.' : 'Đã lưu firmware vào dự án.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Không thể lưu dữ liệu.')
