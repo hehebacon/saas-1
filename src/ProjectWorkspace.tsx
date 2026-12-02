@@ -178,7 +178,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: 
   onSaveCad: () => void
   onSaveCode: () => void
 }) {
-  const [mode, setMode] = useState<'beginner' | 'advanced'>('beginner')
+  const [mode, setMode] = useState<'beginner' | 'advanced'>(() => new URLSearchParams(window.location.search).get('edit') === 'code' ? 'advanced' : 'beginner')
   const [terminal, setTerminal] = useState<string[]>(['Robotics Hub Test Console v0.1', 'Workspace ready. Chọn Test để kiểm tra cấu hình CAD.'])
   const [command, setCommand] = useState('')
   const parts = readCadParts(cad)
@@ -278,7 +278,7 @@ async function readProject(id: string): Promise<Payload> {
 
 export default function ProjectWorkspace({ projectId }: { projectId: string }) {
   const [payload, setPayload] = useState<Payload | null>(null)
-  const [activeTab, setActiveTab] = useState<'overview' | 'cad' | 'code' | 'simulation'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'cad' | 'code' | 'simulation'>(() => new URLSearchParams(window.location.search).has('edit') ? 'cad' : 'overview')
   const [code, setCode] = useState(starterCode)
   const [cad, setCad] = useState(starterCad)
   const [notice, setNotice] = useState('')
