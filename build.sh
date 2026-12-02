@@ -111,13 +111,13 @@ case "${1:-build}" in
     npm install
     npm run typecheck
     npx vite build --config vite.program.config.ts
-    npx wrangler pages deploy dist-program --project-name "$PROGRAM_PAGES_PROJECT"
+    npx wrangler pages deploy dist --project-name "$PROGRAM_PAGES_PROJECT"
     ;;
   deploy-advanced)
     npm install
     npm run typecheck
     npx vite build --config vite.advanced.config.ts
-    npx wrangler pages deploy dist-advanced --project-name "$ADVANCED_PAGES_PROJECT"
+    npx wrangler pages deploy dist --project-name "$ADVANCED_PAGES_PROJECT"
     ;;
   *) usage; exit 1 ;;
 esac
