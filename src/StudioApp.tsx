@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowRight, Bot, Code2, LoaderCircle, LockKeyhole, Mail } from 'lucide-react'
+import { ArrowRight, Bot, LoaderCircle, LockKeyhole, Mail } from 'lucide-react'
 import ProjectWorkspace from './ProjectWorkspace'
 
 type StudioMode = 'program' | 'advanced'
