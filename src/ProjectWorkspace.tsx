@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, LockKeyhole, Save, Share2, ShieldCheck, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { ArrowLeft, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, Grid3X3, LockKeyhole, Maximize2, RotateCcw, Save, Share2, ShieldCheck, Sparkles, ZoomIn, ZoomOut } from 'lucide-react'
 
 type Project = { id: string; name: string; description: string; visibility: 'private' | 'public'; created_at: string; updated_at: string }
 type ProjectFile = { id: string; kind: string; name: string; content: string; version: number }
@@ -40,6 +42,108 @@ const starterCad = `{
   ],
   "notes": "Add dimensions, constraints and component references here."
 }`
+
+function CadViewport() {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [showGrid, setShowGrid] = useState(true)
+  const [viewMode, setViewMode] = useState<'solid' | 'wireframe'>('solid')
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color('#101a24')
+    const camera = new THREE.PerspectiveCamera(42, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 100)
+    camera.position.set(6, 5, 7)
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setSize(host.clientWidth, host.clientHeight)
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.shadowMap.enabled = true
+    host.appendChild(renderer.domElement)
+
+    scene.add(new THREE.HemisphereLight(0xc6e7ff, 0x253342, 2.1))
+    const key = new THREE.DirectionalLight(0xffffff, 2.2)
+    key.position.set(5, 8, 6)
+    key.castShadow = true
+    scene.add(key)
+    const fill = new THREE.DirectionalLight(0x65cbbb, 0.8)
+    fill.position.set(-5, 2, -4)
+    scene.add(fill)
+
+    const assembly = new THREE.Group()
+    scene.add(assembly)
+    const metal = new THREE.MeshStandardMaterial({ color: 0x527f9b, metalness: 0.62, roughness: 0.32, wireframe: viewMode === 'wireframe' })
+    const dark = new THREE.MeshStandardMaterial({ color: 0x172c3c, metalness: 0.38, roughness: 0.48, wireframe: viewMode === 'wireframe' })
+    const accent = new THREE.MeshStandardMaterial({ color: 0x75d9c8, metalness: 0.25, roughness: 0.3, wireframe: viewMode === 'wireframe' })
+    const addBox = (w:number,h:number,d:number, material:THREE.Material, x:number,y:number,z:number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material)
+      mesh.position.set(x,y,z)
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      assembly.add(mesh)
+      return mesh
+    }
+    addBox(3.2,0.35,2.1,dark,0,0.45,0)
+    addBox(1.45,0.5,1.05,metal,0,0.88,0)
+    addBox(0.72,0.55,0.72,accent,0,1.4,-0.15)
+    addBox(0.28,0.18,0.28,accent,0,1.77,-0.15)
+    for (const x of [-1.65,1.65]) for (const z of [-0.68,0.68]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48,0.48,0.32,32), dark)
+      wheel.rotation.z = Math.PI/2
+      wheel.position.set(x,0.25,z)
+      wheel.castShadow = true
+      assembly.add(wheel)
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.34,24), accent)
+      hub.rotation.z = Math.PI/2
+      hub.position.copy(wheel.position)
+      assembly.add(hub)
+    }
+    const grid = new THREE.GridHelper(16,32,0x426475,0x263b4b)
+    grid.position.y = -0.02
+    scene.add(grid)
+    grid.visible = showGrid
+    const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableDamping = true
+    controls.dampingFactor = 0.07
+    controls.target.set(0,0.65,0)
+    controls.minDistance = 3
+    controls.maxDistance = 18
+    const resize = () => {
+      const w=host.clientWidth, h=host.clientHeight
+      if (!w || !h) return
+      camera.aspect=w/h
+      camera.updateProjectionMatrix()
+      renderer.setSize(w,h)
+    }
+    const observer = new ResizeObserver(resize)
+    observer.observe(host)
+    let frame=0
+    const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+    animate()
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      controls.dispose()
+      assembly.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>mat.dispose())}})
+      grid.geometry.dispose()
+      if(Array.isArray(grid.material)) grid.material.forEach(mat=>mat.dispose()); else grid.material.dispose()
+      renderer.dispose()
+      if(renderer.domElement.parentElement===host) host.removeChild(renderer.domElement)
+    }
+  }, [showGrid, viewMode])
+
+  return <div className="cad-viewport-wrap">
+    <div ref={hostRef} className="cad-viewport"/>
+    <div className="cad-floating-tools">
+      <button title="Hiện/ẩn lưới" className={showGrid?'active':''} onClick={()=>setShowGrid(v=>!v)}><Grid3X3 size={16}/></button>
+      <button title="Chế độ khung dây" className={viewMode==='wireframe'?'active':''} onClick={()=>setViewMode(v=>v==='solid'?'wireframe':'solid')}><Cuboid size={16}/></button>
+      <button title="Đặt lại góc nhìn" onClick={()=>setViewMode(v=>v)}><RotateCcw size={16}/></button>
+    </div>
+    <div className="cad-view-hint">Kéo để xoay · Cuộn để zoom · Chuột phải để di chuyển</div>
+    <div className="cad-axis-widget">X <b>Y</b> Z</div>
+  </div>
+}
 
 async function readProject(id: string): Promise<Payload> {
   const response = await fetch(`/api/project?id=${encodeURIComponent(id)}`, { credentials: 'same-origin' })
@@ -169,7 +273,7 @@ export default function ProjectWorkspace({ projectId }: { projectId: string }) {
         </div>}
         {activeTab === 'cad' && <div className="project-editor-panel">
           <div className="project-panel-heading"><div><div className="project-eyebrow">DESIGN ENVIRONMENT</div><h2><Cuboid size={20}/> CAD Studio</h2><p>Dữ liệu thiết kế được lưu bên trong dự án này.</p></div><button className="project-save-btn" disabled={busy} onClick={() => saveFile('cad', cad)}><Save size={15}/> {busy ? 'Đang lưu…' : 'Lưu CAD'}</button></div>
-          <div className="project-cad-preview"><div className="project-cad-graphic"><div className="cad-wire-cube"><i/><b/><span/></div><div className="cad-axis-label">X <b>Y</b> Z · 3D ASSEMBLY PREVIEW</div></div><div className="project-cad-caption">CAD data editor · JSON assembly metadata · mm</div></div>
+          <div className="project-cad-preview"><CadViewport/><div className="project-cad-caption">Interactive 3D viewport · Orbit / Zoom · mm · Demo assembly</div></div>
           <label className="project-field-label">Dữ liệu mô hình / linh kiện</label><textarea className="project-data-editor" spellCheck={false} value={cad} onChange={event => setCad(event.target.value)}/>
         </div>}
         {activeTab === 'code' && <div className="project-editor-panel">
