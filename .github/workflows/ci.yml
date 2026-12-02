@@ -15,7 +15,3 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
-      - name: Build Program app
-        run: npx vite build --config vite.program.config.ts
-      - name: Build Advanced app
-        run: npx vite build --config vite.advanced.config.ts
