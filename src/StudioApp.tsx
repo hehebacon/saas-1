@@ -12,8 +12,8 @@ export default function StudioApp({ mode }: { mode: StudioMode }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const projectMatch = window.location.pathname.match(/^\/project\/([^/]+)\/?$/)
-  const projectId = projectMatch ? decodeURIComponent(projectMatch[1]) : ''
+  const projectPath = window.location.pathname.split('/').filter(Boolean)
+  const projectId = projectPath[0] === 'project' ? decodeURIComponent(projectPath[1] || '') : ''
 
   useEffect(() => {
     let active = true
