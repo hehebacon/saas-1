@@ -211,3 +211,10 @@
 .cad-terminal-input button{padding:6px 11px;border:1px solid #3d7068;border-radius:5px;background:#1d3b38;color:#9be6d8;font-size:9px;cursor:pointer}
 .cad-advanced-note{color:#718797;font-size:9px;line-height:1.5}
 @media(max-width:760px){.cad-studio-head,.cad-beginner-toolbar{align-items:flex-start;flex-direction:column}.cad-beginner-layout,.cad-advanced-workbench{grid-template-columns:1fr}.cad-block-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cad-library-title,.cad-library-tip{grid-column:1/-1}.cad-drag-block{margin:0}.cad-file-tree{display:none}.cad-subhead{flex-wrap:wrap}}
+
+
+/* Shared live 3D editor drop target */
+.cad-direct-drop{position:relative;outline:1px dashed transparent;transition:outline-color .16s ease,background .16s ease}
+.cad-direct-drop:has(.cad-viewport-wrap:hover){outline-color:#69cdbb}
+.cad-preview-drop-hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;padding:7px 11px;border:1px solid #426d67;border-radius:7px;background:rgba(13,29,36,.88);color:#a3e7db;font-size:10px;white-space:nowrap;pointer-events:none}
+.cad-mode-switch button{min-width:122px}
