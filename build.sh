@@ -4,18 +4,12 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 DB_NAME="${CF_D1_DATABASE_NAME:-robotichub}"
 PAGES_PROJECT="${CF_PAGES_PROJECT:-robotics-hub}"
-PROGRAM_PAGES_PROJECT="${CF_PROGRAM_PAGES_PROJECT:-robotics-hub-program}"
-ADVANCED_PAGES_PROJECT="${CF_ADVANCED_PAGES_PROJECT:-robotics-hub-advanced}"
 
 usage() {
   cat <<'EOF'
 Robotics Hub build helper
   bash build.sh install
   bash build.sh build
-  bash build.sh build-program
-  bash build.sh build-advanced
-  bash build.sh deploy-program
-  bash build.sh deploy-advanced
   bash build.sh dev
   bash build.sh preview
   bash build.sh d1-setup
@@ -85,18 +79,6 @@ case "${1:-build}" in
     npm run typecheck
     npm run build
     ;;
-  build-program)
-    npm install
-    npm run typecheck
-    echo "==> Building standalone Robotics Hub Program app..."
-    npx vite build --config vite.program.config.ts
-    ;;
-  build-advanced)
-    npm install
-    npm run typecheck
-    echo "==> Building standalone Robotics Hub Advanced app..."
-    npx vite build --config vite.advanced.config.ts
-    ;;
   dev) npm run dev ;;
   preview) npm run preview ;;
   d1-setup|d1-create|d1-migrate) npm install; migrate_d1 ;;
@@ -106,18 +88,6 @@ case "${1:-build}" in
     npm run typecheck
     npm run build
     npx wrangler pages deploy dist --project-name "$PAGES_PROJECT"
-    ;;
-  deploy-program)
-    npm install
-    npm run typecheck
-    npx vite build --config vite.program.config.ts
-    npx wrangler pages deploy dist --project-name "$PROGRAM_PAGES_PROJECT"
-    ;;
-  deploy-advanced)
-    npm install
-    npm run typecheck
-    npx vite build --config vite.advanced.config.ts
-    npx wrangler pages deploy dist --project-name "$ADVANCED_PAGES_PROJECT"
     ;;
   *) usage; exit 1 ;;
 esac
