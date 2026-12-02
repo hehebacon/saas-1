@@ -48,7 +48,7 @@ type CadPart = { name: string; type: string; quantity: number }
 function readCadParts(raw: string): CadPart[] {
   try {
     const parsed = JSON.parse(raw) as { parts?: CadPart[] }
-    return Array.isArray(parsed.parts) ? parsed.parts.filter(part => part && typeof part.name === 'string') : []
+    return Array.isArray(parsed.parts) ? parsed.parts.filter(part => part && typeof part.name === 'string' && typeof part.type === 'string') : []
   } catch {
     return []
   }
@@ -122,10 +122,6 @@ function CadViewport({ cadData }: { cadData: string }) {
         }
       })
       addBox(0.34,0.22,0.34,accent,0,0.9,0)
-    } else {
-      addBox(3.2,0.35,2.1,dark,0,0.45,0)
-      addBox(1.45,0.5,1.05,metal,0,0.88,0)
-      addBox(0.72,0.55,0.72,accent,0,1.4,-0.15)
     }
     const grid = new THREE.GridHelper(16,32,0x426475,0x263b4b)
     grid.position.y = -0.02
@@ -431,7 +427,7 @@ export function ProjectTemplateView({ payload }: { payload: Payload }) {
       </nav>
       <section className="template-content">
         {tab === 'overview' && <><h2>Tổng quan dự án</h2><p>{project.description || 'Không có mô tả bổ sung.'}</p><div className="template-resource-grid"><button onClick={()=>setTab('cad')}><Cuboid size={22}/><b>CAD Studio</b><span>{files.some(file=>file.kind==='cad')?'Có dữ liệu thiết kế':'Chưa có dữ liệu thiết kế'}</span></button><button onClick={()=>setTab('firmware')}><Code2 size={22}/><b>Code Studio</b><span>{files.some(file=>file.kind==='firmware')?'Có firmware trong dự án':'Chưa có firmware'}</span></button><button onClick={()=>setTab('simulation')}><Sparkles size={22}/><b>Mô phỏng</b><span>{otherFiles.some(file=>file.kind==='simulation')?'Có dữ liệu mô phỏng':'Chưa có dữ liệu mô phỏng'}</span></button><button onClick={()=>setTab('documents')}><FileCode2 size={22}/><b>Tài liệu</b><span>{otherFiles.filter(file=>file.kind==='document').length} tài liệu được lưu</span></button></div></>}
-        {tab === 'cad' && <><h2>CAD Studio · Mô hình 3D</h2><p>Viewport xem trước mô hình được chia sẻ cùng dự án. Bản xem hiện là assembly demo; metadata CAD ở dưới.</p><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D preview · Read only</div></div><pre>{cad}</pre></>}
+        {tab === 'cad' && <><h2>CAD Studio · Mô hình 3D</h2><p>Viewport dựng mô hình 3D từ danh sách linh kiện đã lưu trong dự án.</p><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D preview · Read only</div></div><pre>{cad}</pre></>}
         {tab === 'firmware' && <><h2>Code Studio · Firmware</h2><p>Firmware là một phần của dự án được chia sẻ.</p><pre>{firmware}</pre></>}
         {tab === 'simulation' && <><h2>Dữ liệu mô phỏng</h2><p>{otherFiles.find(file=>file.kind==='simulation')?.content || 'Chưa có dữ liệu mô phỏng được lưu.'}</p></>}
         {tab === 'documents' && <><h2>Tài liệu dự án</h2>{otherFiles.filter(file=>file.kind==='document').length ? otherFiles.filter(file=>file.kind==='document').map(file=><article key={file.id}><h3>{file.name}</h3><pre>{file.content}</pre></article>) : <p>Chưa có tài liệu được lưu trong dự án.</p>}</>}
