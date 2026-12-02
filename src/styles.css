@@ -130,3 +130,17 @@
 
 .project-workspace-nav>button.project-nav-nested{margin-left:13px;width:calc(100% - 13px);padding-left:15px;border-left:1px solid #405365;border-radius:0 7px 7px 0;font-size:10px}
 .template-tabs button.template-tab-nested{margin-left:12px;padding-left:20px;border-left:1px solid #405365;border-radius:0 7px 7px 0}
+
+
+/* CAD viewport: real interactive 3D canvas with corner-docked tools */
+.cad-viewport-wrap{height:470px;position:relative;overflow:hidden;background:#101a24}
+.cad-viewport{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cad-viewport canvas{display:block;width:100%;height:100%;outline:0}
+.cad-floating-tools{position:absolute;top:14px;right:14px;z-index:3;display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid #405566;border-radius:9px;background:#101b26eF;box-shadow:0 8px 28px #0006;backdrop-filter:blur(10px)}
+.cad-floating-tools button{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:6px;background:transparent;color:#9bb0c0;cursor:pointer}
+.cad-floating-tools button:hover,.cad-floating-tools button.active{background:#24434a;border-color:#3d716c;color:#9be6d8}
+.cad-view-hint{position:absolute;left:14px;bottom:13px;z-index:2;padding:7px 10px;border:1px solid #344959;border-radius:6px;background:#0c1721d9;color:#8ea4b4;font-size:9px;pointer-events:none}
+.cad-axis-widget{position:absolute;right:16px;bottom:14px;z-index:2;color:#e4a3a3;font:10px 'DM Mono';pointer-events:none}
+.cad-axis-widget b{color:#8fe0c8}
+.project-cad-caption{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:600px){.cad-viewport-wrap{height:350px}.cad-view-hint{max-width:72%;line-height:1.5}.cad-axis-widget{right:10px;bottom:10px}}
