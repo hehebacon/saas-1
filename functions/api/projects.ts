@@ -30,11 +30,13 @@ export const onRequestPost: PagesFunction = async context => {
     if (!user) return json({ error: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.' }, 401)
     const body = await requestBody(context.request)
     const name = typeof body?.name === 'string' ? body.name.trim() : ''
+    const description = typeof body?.description === 'string' ? body.description.trim() : ''
     if (name.length < 2 || name.length > 80) return json({ error: 'Tên dự án cần từ 2 đến 80 ký tự.' }, 400)
+    if (description.length > 500) return json({ error: 'Mô tả tối đa 500 ký tự.' }, 400)
     const id = newId()
     await db.prepare(
-      "INSERT INTO projects (id, owner_id, name, description, visibility) VALUES (?, ?, ?, '', 'private')"
-    ).bind(id, user.id, name).run()
+      "INSERT INTO projects (id, owner_id, name, description, visibility) VALUES (?, ?, ?, ?, 'private')"
+    ).bind(id, user.id, name, description).run()
     const project = await db.prepare(
       'SELECT id, name, description, visibility, created_at, updated_at FROM projects WHERE id = ? AND owner_id = ?'
     ).bind(id, user.id).first<ProjectRow>()
