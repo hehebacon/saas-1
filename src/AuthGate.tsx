@@ -148,8 +148,8 @@ export default function AuthGate() {
 
   if (checking) return <div className="auth-loading"><LoaderCircle className="spin" size={25}/> Đang tải Robotics Hub…</div>
   const onDashboardRoute = route === '/dashboard' || route.startsWith('/dashboard/')
-  const projectRoute = route.match(/^\\/dashboard\\/project\\/([^/]+)\\/?$/)
-  const templateRoute = route.match(/^\\/template\\/([^/]+)\\/?$/)
+  const projectRoute = route.match(/^\/dashboard\/project\/([^/]+)\/?$/)
+  const templateRoute = route.match(/^\/template\/([^/]+)\/?$/)
   if (templateRoute) return <ProjectTemplateRoute projectId={decodeURIComponent(templateRoute[1])}/>
   if (user && projectRoute) return <ProjectWorkspace projectId={decodeURIComponent(projectRoute[1])}/>
   if (user && onDashboardRoute) return <App user={user} onLogout={logout}/>
