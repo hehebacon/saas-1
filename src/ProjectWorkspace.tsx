@@ -169,7 +169,7 @@ function CadViewport({ cadData }: { cadData: string }) {
   </div>
 }
 
-function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: {
+function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, initialMode }: {
   cad: string
   setCad: (value: string) => void
   code: string
@@ -177,8 +177,9 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode }: 
   busy: boolean
   onSaveCad: () => void
   onSaveCode: () => void
+  initialMode: 'beginner' | 'advanced'
 }) {
-  const [mode, setMode] = useState<'beginner' | 'advanced'>(() => new URLSearchParams(window.location.search).get('edit') === 'code' ? 'advanced' : 'beginner')
+  const [mode, setMode] = useState<'beginner' | 'advanced'>(initialMode)
   const [terminal, setTerminal] = useState<string[]>(['Robotics Hub Test Console v0.1', 'Workspace ready. Chọn Test để kiểm tra cấu hình CAD.'])
   const [command, setCommand] = useState('')
   const parts = readCadParts(cad)
@@ -276,9 +277,9 @@ async function readProject(id: string): Promise<Payload> {
   return data as Payload
 }
 
-export default function ProjectWorkspace({ projectId }: { projectId: string }) {
+export default function ProjectWorkspace({ projectId, editorMode }: { projectId: string; editorMode?: 'program' | 'advanced' }) {
   const [payload, setPayload] = useState<Payload | null>(null)
-  const [activeTab, setActiveTab] = useState<'overview' | 'cad' | 'code' | 'simulation'>(() => new URLSearchParams(window.location.search).has('edit') ? 'cad' : 'overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'cad' | 'code' | 'simulation'>(editorMode ? 'cad' : 'overview')
   const [code, setCode] = useState(starterCode)
   const [cad, setCad] = useState(starterCad)
   const [notice, setNotice] = useState('')
@@ -395,7 +396,7 @@ export default function ProjectWorkspace({ projectId }: { projectId: string }) {
           </div>
           <div className="project-privacy-card"><LockKeyhole size={18}/><div><b>{project.visibility === 'public' ? 'Dự án đang được chia sẻ' : 'Dự án đang ở chế độ riêng tư'}</b><p>{project.visibility === 'public' ? 'Người có liên kết template có thể xem toàn bộ nội dung dự án đã lưu.' : 'Chỉ tài khoản tạo dự án mới có thể mở workspace này.'}</p></div></div>
         </div>}
-        {activeTab === 'cad' && <div className="project-editor-panel"><CadStudio cad={cad} setCad={setCad} code={code} setCode={setCode} busy={busy} onSaveCad={() => saveFile('cad', cad)} onSaveCode={() => saveFile('firmware', code)}/></div>}
+        {activeTab === 'cad' && <div className="project-editor-panel"><CadStudio cad={cad} setCad={setCad} code={code} setCode={setCode} busy={busy} onSaveCad={() => saveFile('cad', cad)} onSaveCode={() => saveFile('firmware', code)} initialMode={editorMode === 'advanced' ? 'advanced' : 'beginner'}/></div>}
         {activeTab === 'code' && <div className="project-editor-panel">
           <div className="project-panel-heading"><div><div className="project-eyebrow">FIRMWARE ENVIRONMENT</div><h2><Code2 size={20}/> Code Studio</h2><p>Firmware này thuộc riêng dự án “{project.name}”.</p></div><button className="project-save-btn" disabled={busy} onClick={() => saveFile('firmware', code)}><Save size={15}/> {busy ? 'Đang lưu…' : 'Lưu firmware'}</button></div>
           <div className="project-code-toolbar"><span><FileCode2 size={15}/> rover_firmware.ino</span><span>C++ · Arduino</span></div><textarea className="project-code-editor" spellCheck={false} value={code} onChange={event => setCode(event.target.value)}/>
