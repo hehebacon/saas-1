@@ -218,3 +218,31 @@
 .cad-direct-drop:has(.cad-viewport-wrap:hover){outline-color:#69cdbb}
 .cad-preview-drop-hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;padding:7px 11px;border:1px solid #426d67;border-radius:7px;background:rgba(13,29,36,.88);color:#a3e7db;font-size:10px;white-space:nowrap;pointer-events:none}
 .cad-mode-switch button{min-width:122px}
+
+
+/* Standalone Program and Advanced applications */
+.studio-app .project-workspace-nav{display:none}
+.studio-app .project-workspace-layout{grid-template-columns:minmax(0,1fr)}
+.studio-app .project-workspace-main{min-width:0}
+.studio-app .project-back{white-space:nowrap}
+.cad-mode-switch a{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.studio-auth-screen{min-height:100vh;display:grid;place-items:center;padding:28px;background:#0d141d;color:#eaf1f7;font-family:inherit}
+.studio-auth-card{width:min(100%,440px);padding:34px;border:1px solid #2a3b4b;border-radius:22px;background:linear-gradient(145deg,#172433,#111a25);box-shadow:0 24px 80px #0006;display:flex;flex-direction:column;gap:16px}
+.studio-auth-brand{display:flex;align-items:center;gap:10px;color:#eaf1f7;font-size:20px}
+.studio-auth-brand span{color:#6bd5c2}
+.studio-auth-eyebrow{font-size:10px;letter-spacing:.16em;color:#78c9bd;font-weight:800;margin-top:12px}
+.studio-auth-card h1{font-size:28px;margin:0}
+.studio-auth-card p{color:#9fb1c1;line-height:1.6;margin:0}
+.studio-auth-card form{display:grid;gap:14px;margin-top:8px}
+.studio-auth-card label{display:grid;gap:7px;font-size:13px;color:#c5d2dc}
+.studio-auth-card label span{height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid #33485a;border-radius:10px;background:#0c151f;color:#8298aa}
+.studio-auth-card input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:#fff}
+.studio-auth-card form>button{height:46px;border:0;border-radius:10px;background:#70d5c3;color:#10232c;font-weight:800;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer}
+.studio-auth-card form>button:disabled{opacity:.65;cursor:wait}
+.studio-auth-card small{color:#9fb1c1;line-height:1.6}
+.studio-auth-card a{color:#79d8c6;text-decoration:none}
+.studio-auth-card> a{display:inline-flex;align-items:center;gap:8px}
+.studio-auth-error{padding:10px 12px;border:1px solid #9c5353;border-radius:9px;color:#ffc0c0;background:#51262655;font-size:13px}
+.studio-auth-screen>.studio-auth-card{align-items:stretch}
+.studio-auth-screen>.studio-auth-card>svg{color:#78d8c6}
+@media(max-width:640px){.studio-auth-card{padding:24px}.studio-app .project-topbar{gap:10px}.studio-app .project-owner-actions{flex-wrap:wrap}}
