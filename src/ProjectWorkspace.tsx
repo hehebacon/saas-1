@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { ArrowLeft, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, Grid3X3, LockKeyhole, Maximize2, RotateCcw, Save, Share2, ShieldCheck, Sparkles, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowLeft, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, Grid3X3, LockKeyhole, RotateCcw, Save, Share2, ShieldCheck, Sparkles } from 'lucide-react'
 
 type Project = { id: string; name: string; description: string; visibility: 'private' | 'public'; created_at: string; updated_at: string }
 type ProjectFile = { id: string; kind: string; name: string; content: string; version: number }
@@ -47,6 +47,7 @@ function CadViewport() {
   const hostRef = useRef<HTMLDivElement>(null)
   const [showGrid, setShowGrid] = useState(true)
   const [viewMode, setViewMode] = useState<'solid' | 'wireframe'>('solid')
+  const [resetView, setResetView] = useState(0)
 
   useEffect(() => {
     const host = hostRef.current
@@ -131,14 +132,14 @@ function CadViewport() {
       renderer.dispose()
       if(renderer.domElement.parentElement===host) host.removeChild(renderer.domElement)
     }
-  }, [showGrid, viewMode])
+  }, [showGrid, viewMode, resetView])
 
   return <div className="cad-viewport-wrap">
     <div ref={hostRef} className="cad-viewport"/>
     <div className="cad-floating-tools">
       <button title="Hiện/ẩn lưới" className={showGrid?'active':''} onClick={()=>setShowGrid(v=>!v)}><Grid3X3 size={16}/></button>
       <button title="Chế độ khung dây" className={viewMode==='wireframe'?'active':''} onClick={()=>setViewMode(v=>v==='solid'?'wireframe':'solid')}><Cuboid size={16}/></button>
-      <button title="Đặt lại góc nhìn" onClick={()=>setViewMode(v=>v)}><RotateCcw size={16}/></button>
+      <button title="Đặt lại góc nhìn" onClick={()=>setResetView(v=>v+1)}><RotateCcw size={16}/></button>
     </div>
     <div className="cad-view-hint">Kéo để xoay · Cuộn để zoom · Chuột phải để di chuyển</div>
     <div className="cad-axis-widget">X <b>Y</b> Z</div>
