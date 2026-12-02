@@ -5,8 +5,8 @@ The repository now builds three independent Cloudflare Pages applications:
 | Application | Cloudflare Pages project | Build command | Build output |
 | --- | --- | --- | --- |
 | Main dashboard | `robotics-hub` | `bash build.sh build` | `dist` |
-| Program | `robotics-hub-program` | `bash build.sh build-program` | `dist-program` |
-| Advanced | `robotics-hub-advanced` | `bash build.sh build-advanced` | `dist-advanced` |
+| Program | `robotics-hub-program` | `bash build.sh build-program` | `dist` |
+| Advanced | `robotics-hub-advanced` | `bash build.sh build-advanced` | `dist` |
 
 ## Create the two studio Pages projects
 
@@ -16,7 +16,7 @@ For **both** projects:
 - Root directory: `/`
 - Framework preset: `None`
 - Build command: use the command from the table above.
-- Build output directory: use the matching output directory from the table above.
+- Build output directory: use the `dist`.
 - Keep the `functions/` directory at the repository root so the Pages API routes are deployed with each app.
 
 Project names are intentionally set to:
@@ -50,4 +50,4 @@ After authenticating Wrangler, run:
 - `bash build.sh deploy-program`
 - `bash build.sh deploy-advanced`
 
-The normal GitHub → Cloudflare Pages auto-deploy workflow can also be used.
+The normal GitHub → Cloudflare Pages auto-deploy workflow can also be used. Each Pages project builds in its own isolated environment, so reusing the `dist` folder is safe.
