@@ -63,6 +63,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
   const [resetView, setResetView] = useState(0)
   const [toolMode, setToolMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [viewPreset, setViewPreset] = useState<'iso' | 'front' | 'back' | 'left' | 'right' | 'top'>('iso')
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const clipboardRef = useRef<CadPart[]>([])
@@ -214,10 +215,14 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       const id = node?.userData.partId as string | undefined
       if (id) {
         setSelectedId(id)
+        if (event.shiftKey) setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
+        else setSelectedIds([id])
         const root = roots.get(id)
-        if (root) transform.attach(root)
+        if (root && !event.shiftKey) transform.attach(root)
+        else if (event.shiftKey) transform.detach()
       } else if (!event.shiftKey) {
         setSelectedId(null)
+        setSelectedIds([])
         transform.detach()
       }
     }
@@ -232,7 +237,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       let node = hit as THREE.Object3D | undefined
       while (node && node.parent !== assembly && node.parent) node = node.parent
       const id = node?.userData.partId as string | undefined
-      if (id) { setSelectedId(id); const root = roots.get(id); if (root) transform.attach(root) }
+      if (id) { setSelectedId(id); if (!selectedIds.includes(id)) setSelectedIds([id]); const root = roots.get(id); if (root) transform.attach(root) }
       setContextMenu({ x: Math.min(event.clientX - rect.left, rect.width - 170), y: Math.min(event.clientY - rect.top, rect.height - 150) })
     }
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
@@ -341,9 +346,9 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
     const next = current.map((part, index) => (part.id || `part-${index}`) === selectedId ? transformer(part) : part)
     try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: next }, null, 2)) } catch { /* ignore invalid CAD */ }
   }
-  const copySelected = () => { const selected = readCadParts(cadData).filter((part, index) => (part.id || `part-${index}`) === selectedId); clipboardRef.current = selected; setContextMenu(null) }
-  const pasteCopied = () => { if (onPartDrop) clipboardRef.current.forEach(part => onPartDrop({ ...part, id: undefined, position: [((part.position?.[0] || 0) + 0.6), part.position?.[1] || 0.58, ((part.position?.[2] || 0) + 0.6)] })); setContextMenu(null) }
-  const deleteSelected = () => { if (onCadChange && selectedId) { const next = readCadParts(cadData).filter((part, index) => (part.id || `part-${index}`) !== selectedId); try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: next }, null, 2)) } catch { /* ignore invalid CAD */ } } setSelectedId(null); setContextMenu(null) }
+  const copySelected = () => { const selected = readCadParts(cadData).filter((part, index) => selectedIds.includes(part.id || `part-${index}`) || (selectedIds.length === 0 && (part.id || `part-${index}`) === selectedId)); clipboardRef.current = selected; setContextMenu(null) }
+  const pasteCopied = () => { if (onCadChange && clipboardRef.current.length) { const current = readCadParts(cadData); const copies = clipboardRef.current.map((part, index) => ({ ...part, id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `copy-${Date.now()}-${index}`, position: [((part.position?.[0] || 0) + 0.6), part.position?.[1] || 0.58, ((part.position?.[2] || 0) + 0.6)] as [number,number,number] })); try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: [...current, ...copies] }, null, 2)); setSelectedIds(copies.map(part => part.id || '')); setSelectedId(copies[0]?.id || null) } catch { /* ignore invalid CAD */ } } setContextMenu(null) }
+  const deleteSelected = () => { if (onCadChange && (selectedIds.length || selectedId)) { const ids = new Set(selectedIds.length ? selectedIds : [selectedId as string]); const next = readCadParts(cadData).filter((part, index) => !ids.has(part.id || `part-${index}`)); try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: next }, null, 2)) } catch { /* ignore invalid CAD */ } } setSelectedId(null); setSelectedIds([]); setContextMenu(null) }
 
   return <div className="cad-viewport-wrap">
     <div ref={hostRef} className="cad-viewport"/>
@@ -351,10 +356,10 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       <button className={toolMode === 'translate' ? 'active' : ''} title="Di chuyển" onClick={() => setToolMode('translate')}>Move</button>
       <button className={toolMode === 'rotate' ? 'active' : ''} title="Xoay" onClick={() => setToolMode('rotate')}>Rotate</button>
       <button className={toolMode === 'scale' ? 'active' : ''} title="Đổi kích thước" onClick={() => setToolMode('scale')}>Scale</button>
-      <span>{selectedId ? 'Đã chọn linh kiện' : 'Chọn linh kiện để chỉnh sửa'}</span>
+      <span>{selectedIds.length > 1 ? `Đã chọn ${selectedIds.length} linh kiện` : selectedId ? 'Đã chọn linh kiện' : 'Chọn linh kiện để chỉnh sửa'}</span>
     </div>}
     {editable && <div className="cad-view-cube" aria-label="Chọn hướng nhìn"><span>VIEW</span><button onClick={() => setViewPreset('top')}>TOP</button><div><button onClick={() => setViewPreset('left')}>L</button><button onClick={() => setViewPreset('front')}>F</button><button onClick={() => setViewPreset('right')}>R</button></div><button onClick={() => setViewPreset('back')}>BACK</button><button className="cad-view-iso" onClick={() => setViewPreset('iso')}>ISO</button></div>}
-    {contextMenu && editable && <div className="cad-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onPointerDown={event => event.stopPropagation()}><button onClick={copySelected}>Copy selected</button><button onClick={pasteCopied} disabled={!clipboardRef.current.length}>Paste</button><button onClick={deleteSelected} disabled={!selectedId}>Delete selected</button><button onClick={() => setContextMenu(null)}>Close</button></div>}
+    {contextMenu && editable && <div className="cad-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onPointerDown={event => event.stopPropagation()}><button onClick={copySelected}>Copy selected</button><button onClick={pasteCopied} disabled={!clipboardRef.current.length}>Paste</button><button onClick={deleteSelected} disabled={!selectedId && !selectedIds.length}>Delete selected</button><button onClick={() => setContextMenu(null)}>Close</button></div>}
     <div className="cad-floating-tools">
       <button title="Hiện/ẩn lưới" className={showGrid ? 'active' : ''} onClick={() => setShowGrid(v => !v)}><Grid3X3 size={16}/></button>
       <button title="Chế độ khung dây" className={viewMode === 'wireframe' ? 'active' : ''} onClick={() => setViewMode(v => v === 'solid' ? 'wireframe' : 'solid')}><Cuboid size={16}/></button>
