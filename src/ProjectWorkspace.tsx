@@ -64,7 +64,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
   const [toolMode, setToolMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [viewPreset, setViewPreset] = useState<'iso' | 'front' | 'back' | 'left' | 'right' | 'top'>('iso')
+  const [viewPreset, setViewPreset] = useState<'saved' | 'iso' | 'front' | 'back' | 'left' | 'right' | 'top'>('saved')
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const clipboardRef = useRef<CadPart[]>([])
   const cameraPoseRef = useRef<{ position: [number, number, number]; target: [number, number, number] } | null>(null)
@@ -84,8 +84,8 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
     }
     const cameraTarget: [number, number, number] = savedPose?.target || [0, 0.65, 0]
     const presetOffsets: Record<typeof viewPreset, [number, number, number]> = { iso: [6, 5, 7], front: [0, 1, 10], back: [0, 1, -10], left: [-10, 1, 0], right: [10, 1, 0], top: [0, 12, 0.01] }
-    const presetPosition = new THREE.Vector3(...cameraTarget).add(new THREE.Vector3(...presetOffsets[viewPreset]))
-    camera.position.copy(viewPreset === 'iso' && savedPose ? new THREE.Vector3(...savedPose.position) : presetPosition)
+    const presetPosition = new THREE.Vector3(...cameraTarget).add(new THREE.Vector3(...presetOffsets[viewPreset === 'saved' ? 'iso' : viewPreset]))
+    camera.position.copy(viewPreset === 'saved' && savedPose ? new THREE.Vector3(...savedPose.position) : presetPosition)
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(host.clientWidth, host.clientHeight)
