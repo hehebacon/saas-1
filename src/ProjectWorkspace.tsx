@@ -202,7 +202,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { ca
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
 
     const onDragOver = (event: DragEvent) => {
-      if (!editable || !event.dataTransfer?.types.includes('application/robotics-part')) return
+      if (!editable || !Array.from(event.dataTransfer?.types || []).includes('application/robotics-part')) return
       event.preventDefault()
       event.dataTransfer.dropEffect = 'copy'
     }
