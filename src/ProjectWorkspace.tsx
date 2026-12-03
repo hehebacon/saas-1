@@ -63,6 +63,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { ca
   const [resetView, setResetView] = useState(0)
   const [toolMode, setToolMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const cameraPoseRef = useRef<{ position: [number, number, number]; target: [number, number, number] } | null>(null)
 
   useEffect(() => {
     const host = hostRef.current
@@ -70,7 +71,8 @@ function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { ca
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#101a24')
     const camera = new THREE.PerspectiveCamera(42, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 100)
-    camera.position.set(6, 5, 7)
+    const savedPose = cameraPoseRef.current
+    camera.position.set(...(savedPose?.position || [6, 5, 7]))
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(host.clientWidth, host.clientHeight)
@@ -146,7 +148,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { ca
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.dampingFactor = 0.07
-    controls.target.set(0, 0.65, 0)
+    controls.target.set(...(savedPose?.target || [0, 0.65, 0]))
     controls.minDistance = 3
     controls.maxDistance = 18
 
@@ -246,9 +248,21 @@ function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { ca
     const observer = new ResizeObserver(resize)
     observer.observe(host)
     let frame = 0
-    const animate = () => { frame = requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera) }
+    const animate = () => {
+      frame = requestAnimationFrame(animate)
+      controls.update()
+      cameraPoseRef.current = {
+        position: [camera.position.x, camera.position.y, camera.position.z],
+        target: [controls.target.x, controls.target.y, controls.target.z],
+      }
+      renderer.render(scene, camera)
+    }
     animate()
     return () => {
+      cameraPoseRef.current = {
+        position: [camera.position.x, camera.position.y, camera.position.z],
+        target: [controls.target.x, controls.target.y, controls.target.z],
+      }
       cancelAnimationFrame(frame)
       observer.disconnect()
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
