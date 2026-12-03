@@ -82,7 +82,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
         if (stored) savedPose = JSON.parse(stored) as { position: [number, number, number]; target: [number, number, number] }
       } catch { /* Ignore unavailable or invalid saved camera state. */ }
     }
-    const cameraTarget = savedPose?.target || [0, 0.65, 0]
+    const cameraTarget: [number, number, number] = savedPose?.target || [0, 0.65, 0]
     const presetOffsets: Record<typeof viewPreset, [number, number, number]> = { iso: [6, 5, 7], front: [0, 1, 10], back: [0, 1, -10], left: [-10, 1, 0], right: [10, 1, 0], top: [0, 12, 0.01] }
     const presetPosition = new THREE.Vector3(...cameraTarget).add(new THREE.Vector3(...presetOffsets[viewPreset]))
     camera.position.copy(viewPreset === 'iso' && savedPose ? new THREE.Vector3(...savedPose.position) : presetPosition)
@@ -278,6 +278,24 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       const target = event.target as HTMLElement | null
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
       const keyName = event.key.toLowerCase()
+      if ((event.ctrlKey || event.metaKey) && keyName === 'c') {
+        const ids = new Set(selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])
+        clipboardRef.current = readCadParts(cadData).filter((part, index) => ids.has(part.id || `part-${index}`))
+        return
+      }
+      if ((event.ctrlKey || event.metaKey) && keyName === 'v') {
+        if (onCadChange && clipboardRef.current.length) {
+          const current = readCadParts(cadData)
+          const copies = clipboardRef.current.map((part, index) => ({ ...part, id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `copy-${Date.now()}-${index}`, position: [((part.position?.[0] || 0) + 0.6), part.position?.[1] || 0.58, ((part.position?.[2] || 0) + 0.6)] as [number,number,number] }))
+          try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: [...current, ...copies] }, null, 2)) } catch { /* ignore invalid CAD */ }
+        }
+        return
+      }
+      if (keyName === 'delete' || keyName === 'backspace') {
+        const ids = new Set(selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])
+        if (onCadChange && ids.size) { const next = readCadParts(cadData).filter((part, index) => !ids.has(part.id || `part-${index}`)); try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: next }, null, 2)) } catch { /* ignore invalid CAD */ }; setSelectedId(null); setSelectedIds([]); transform.detach() }
+        return
+      }
       if (!['w', 'a', 's', 'd'].includes(keyName)) return
       event.preventDefault()
       const direction = new THREE.Vector3()
@@ -338,7 +356,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       renderer.dispose()
       if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement)
     }
-  }, [showGrid, viewMode, resetView, cadData, selectedId, toolMode, editable, onCadChange, onPartDrop, viewPreset])
+  }, [showGrid, viewMode, resetView, cadData, selectedId, selectedIds, toolMode, editable, onCadChange, onPartDrop, viewPreset])
 
   const updateSelectedParts = (transformer: (part: CadPart) => CadPart) => {
     if (!onCadChange || !selectedId) return
@@ -449,7 +467,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
         </aside>
         <div className="cad-assembly-area" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}>
           <div className="cad-assembly-title"><div><b>Workspace · Assembly</b><span>{parts.length} nhóm linh kiện</span></div><button onClick={() => setParts([])}>Xóa tất cả</button></div>
-          {parts.length === 0 ? <div className="cad-drop-empty"><Cuboid size={32}/><b>Thả linh kiện vào đây</b><span>Hoặc chọn một mẫu robot phía trên</span></div> : <div className="cad-part-list">{parts.map((part, index) => <div className="cad-part-row" key={`${part.name}-${index}`}><span className="cad-part-symbol">{/motor|actuator/i.test(part.type) ? '⚙' : /sensor/i.test(part.type) ? '◉' : /electronic/i.test(part.type) ? '▦' : '▰'}</span><div className="cad-part-details"><b>{part.name}</b><small>{part.type}</small><div className="cad-part-options"><label>Shape <select value={part.shape || 'box'} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, shape: event.target.value } : item))}><option value="box">Box</option><option value="sphere">Sphere</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option><option value="torus">Torus</option><option value="capsule">Capsule</option><option value="wedge">Wedge</option></select></label><label>Color <input aria-label="Màu linh kiện" type="color" value={part.color || '#527f9b'} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, color: event.target.value } : item))}/></label><label>mm X/Y/Z <input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[0] || 58} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [Math.max(1, Number(event.target.value) || 1), ...(item.dimensions || [58,42,50]).slice(1)] as [number,number,number] } : item))}/><input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[1] || 42} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [(item.dimensions || [58,42,50])[0], Math.max(1, Number(event.target.value) || 1), (item.dimensions || [58,42,50])[2]] } : item))}/><input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[2] || 50} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [(item.dimensions || [58,42,50])[0], (item.dimensions || [58,42,50])[1], Math.max(1, Number(event.target.value) || 1)] } : item))}/></label></div></div><label>Qty <input type="number" min="1" max="20" value={part.quantity} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(20, Number(event.target.value) || 1)) } : item))}/></label><button aria-label={`Xóa ${part.name}`} onClick={() => setParts(parts.filter((_, i) => i !== index))}>×</button></div>)}</div>}
+          {parts.length === 0 ? <div className="cad-drop-empty"><Cuboid size={32}/><b>Thả linh kiện vào đây</b><span>Hoặc chọn một mẫu robot phía trên</span></div> : <div className="cad-part-list">{parts.map((part, index) => <div className="cad-part-row" key={`${part.name}-${index}`}><span className="cad-part-symbol">{/motor|actuator/i.test(part.type) ? '⚙' : /sensor/i.test(part.type) ? '◉' : /electronic/i.test(part.type) ? '▦' : '▰'}</span><div className="cad-part-details"><b>{part.name}</b><small>{part.type}</small><div className="cad-part-options"><label>Shape <select value={part.shape || 'box'} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, shape: event.target.value } : item))}><option value="box">Box</option><option value="sphere">Sphere</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option><option value="torus">Torus</option><option value="capsule">Capsule</option><option value="wedge">Wedge</option></select></label><label>Color <input aria-label="Màu linh kiện tùy chỉnh" type="color" value={part.color || '#527f9b'} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, color: event.target.value } : item))}/><span className="cad-color-swatches">{['#527f9b','#75d9c8','#e5a84b','#d87575','#9a83d5','#e7e9ed','#26323c'].map(color => <button key={color} type="button" title={`Chọn màu ${color}`} style={{ background: color }} onClick={() => setParts(parts.map((item, i) => i === index ? { ...item, color } : item))}/>)}</span></label><label>mm X/Y/Z <input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[0] || 58} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [Math.max(1, Number(event.target.value) || 1), ...(item.dimensions || [58,42,50]).slice(1)] as [number,number,number] } : item))}/><input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[1] || 42} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [(item.dimensions || [58,42,50])[0], Math.max(1, Number(event.target.value) || 1), (item.dimensions || [58,42,50])[2]] as [number,number,number] } : item))}/><input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[2] || 50} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [(item.dimensions || [58,42,50])[0], (item.dimensions || [58,42,50])[1], Math.max(1, Number(event.target.value) || 1)] as [number,number,number] } : item))}/></label></div></div><label>Qty <input type="number" min="1" max="20" value={part.quantity} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(20, Number(event.target.value) || 1)) } : item))}/></label><button aria-label={`Xóa ${part.name}`} onClick={() => setParts(parts.filter((_, i) => i !== index))}>×</button></div>)}</div>}
           <div className="cad-assembly-drop-note">＋ Thả thêm khối ở bất kỳ đâu trong vùng này</div>
         </div>
       </div>
