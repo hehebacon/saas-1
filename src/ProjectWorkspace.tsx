@@ -56,7 +56,7 @@ function readCadParts(raw: string): CadPart[] {
   }
 }
 
-function CadViewport({ cadData, onCadChange, editable = true }: { cadData: string; onCadChange?: (value: string) => void; editable?: boolean }) {
+function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { cadData: string; onCadChange?: (value: string) => void; onPartDrop?: (part: CadPart) => void; editable?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [showGrid, setShowGrid] = useState(true)
   const [viewMode, setViewMode] = useState<'solid' | 'wireframe'>('solid')
@@ -201,6 +201,37 @@ function CadViewport({ cadData, onCadChange, editable = true }: { cadData: strin
     }
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
 
+    const onDragOver = (event: DragEvent) => {
+      if (!editable || !event.dataTransfer?.types.includes('application/robotics-part')) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'copy'
+    }
+    const onDropPart = (event: DragEvent) => {
+      const raw = event.dataTransfer?.getData('application/robotics-part')
+      if (!raw || !editable || !onPartDrop) return
+      event.preventDefault()
+      event.stopPropagation()
+      try {
+        const part = JSON.parse(raw) as CadPart
+        const rect = renderer.domElement.getBoundingClientRect()
+        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+        pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+        raycaster.setFromCamera(pointer, camera)
+        const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.58)
+        const point = new THREE.Vector3()
+        if (!raycaster.ray.intersectPlane(ground, point)) return
+        onPartDrop({
+          ...part,
+          id: part.id || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `part-${Date.now()}`),
+          position: [THREE.MathUtils.clamp(point.x, -6, 6), 0.58, THREE.MathUtils.clamp(point.z, -6, 6)],
+        })
+      } catch {
+        // Ignore invalid drag payloads.
+      }
+    }
+    renderer.domElement.addEventListener('dragover', onDragOver)
+    renderer.domElement.addEventListener('drop', onDropPart)
+
     const selected = selectedId ? roots.get(selectedId) : undefined
     if (selected && editable) transform.attach(selected)
     else transform.detach()
@@ -221,6 +252,8 @@ function CadViewport({ cadData, onCadChange, editable = true }: { cadData: strin
       cancelAnimationFrame(frame)
       observer.disconnect()
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('dragover', onDragOver)
+      renderer.domElement.removeEventListener('drop', onDropPart)
       controls.dispose()
       transform.dispose()
       assembly.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const mats = Array.isArray(obj.material) ? obj.material : [obj.material]; mats.forEach(mat => mat.dispose()) } })
@@ -230,7 +263,7 @@ function CadViewport({ cadData, onCadChange, editable = true }: { cadData: strin
       renderer.dispose()
       if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement)
     }
-  }, [showGrid, viewMode, resetView, cadData, selectedId, toolMode, editable, onCadChange])
+  }, [showGrid, viewMode, resetView, cadData, selectedId, toolMode, editable, onCadChange, onPartDrop])
 
   return <div className="cad-viewport-wrap">
     <div ref={hostRef} className="cad-viewport"/>
@@ -333,7 +366,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
           <div className="cad-assembly-drop-note">＋ Thả thêm khối ở bất kỳ đâu trong vùng này</div>
         </div>
       </div>
-      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Editor</b><span>Thả linh kiện trực tiếp vào mô hình — dữ liệu đồng bộ với Code</span></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad} onCadChange={setCad}/><div className="cad-preview-drop-hint">＋ Thả linh kiện vào đây để thêm trực tiếp vào mô hình</div><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
+      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Editor</b><span>Thả linh kiện trực tiếp vào mô hình — dữ liệu đồng bộ với Code</span></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad} onCadChange={setCad} onPartDrop={addPart}/><div className="cad-preview-drop-hint">＋ Thả linh kiện vào đây để thêm trực tiếp vào mô hình</div><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
       <div className="cad-bottom-actions"><button className="project-save-btn" disabled={busy} onClick={onSaveCad}><Save size={15}/>{busy ? 'Đang lưu…' : 'Lưu thiết kế'}</button><button className="cad-test-btn" onClick={runTest}><Check size={15}/> Test cấu hình</button></div>
     </div>}
 
