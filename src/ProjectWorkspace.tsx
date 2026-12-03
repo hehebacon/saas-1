@@ -169,6 +169,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.dampingFactor = 0.07
+    controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
     controls.target.set(...cameraTarget)
     controls.minDistance = 3
     controls.maxDistance = 18
@@ -203,8 +204,30 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
 
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
+    const selectionBox = document.createElement('div')
+    selectionBox.className = 'cad-selection-box'
+    selectionBox.style.display = 'none'
+    host.appendChild(selectionBox)
+    let boxStart: { x: number; y: number } | null = null
+    let boxPointerId: number | null = null
     const onPointerDown = (event: PointerEvent) => {
       if (!editable || transform.dragging) return
+      if (event.button === 2 && event.shiftKey) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        const rect = renderer.domElement.getBoundingClientRect()
+        boxStart = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+        boxPointerId = event.pointerId
+        controls.enabled = false
+        selectionBox.style.display = 'block'
+        selectionBox.style.left = `${boxStart.x}px`
+        selectionBox.style.top = `${boxStart.y}px`
+        selectionBox.style.width = '0px'
+        selectionBox.style.height = '0px'
+        renderer.domElement.setPointerCapture(event.pointerId)
+        return
+      }
+      if (event.button !== 0) return
       const rect = renderer.domElement.getBoundingClientRect()
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
@@ -215,34 +238,56 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       const id = node?.userData.partId as string | undefined
       if (id) {
         setSelectedId(id)
-        if (event.shiftKey) setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
-        else setSelectedIds([id])
+        setSelectedIds([id])
         const root = roots.get(id)
-        if (root && !event.shiftKey) transform.attach(root)
-        else if (event.shiftKey) transform.detach()
-      } else if (!event.shiftKey) {
+        if (root) transform.attach(root)
+      } else {
         setSelectedId(null)
         setSelectedIds([])
         transform.detach()
       }
     }
-    const onContextMenu = (event: MouseEvent) => {
-      if (!editable) return
-      event.preventDefault()
+    const onPointerMove = (event: PointerEvent) => {
+      if (!boxStart || boxPointerId !== event.pointerId) return
       const rect = renderer.domElement.getBoundingClientRect()
-      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
-      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
-      raycaster.setFromCamera(pointer, camera)
-      const hit = raycaster.intersectObjects(assembly.children, true)[0]?.object
-      let node = hit as THREE.Object3D | undefined
-      while (node && node.parent !== assembly && node.parent) node = node.parent
-      const id = node?.userData.partId as string | undefined
-      if (id) { setSelectedId(id); if (!selectedIds.includes(id)) setSelectedIds([id]); const root = roots.get(id); if (root) transform.attach(root) }
-      setContextMenu({ x: Math.min(event.clientX - rect.left, rect.width - 170), y: Math.min(event.clientY - rect.top, rect.height - 150) })
+      const x = event.clientX - rect.left, y = event.clientY - rect.top
+      const left = Math.min(boxStart.x, x), top = Math.min(boxStart.y, y)
+      selectionBox.style.left = `${left}px`
+      selectionBox.style.top = `${top}px`
+      selectionBox.style.width = `${Math.abs(x - boxStart.x)}px`
+      selectionBox.style.height = `${Math.abs(y - boxStart.y)}px`
     }
-    renderer.domElement.addEventListener('pointerdown', onPointerDown)
+    const onPointerUp = (event: PointerEvent) => {
+      if (!boxStart || boxPointerId !== event.pointerId) return
+      const rect = renderer.domElement.getBoundingClientRect()
+      const endX = event.clientX - rect.left, endY = event.clientY - rect.top
+      const left = Math.min(boxStart.x, endX), right = Math.max(boxStart.x, endX)
+      const top = Math.min(boxStart.y, endY), bottom = Math.max(boxStart.y, endY)
+      const selected: string[] = []
+      roots.forEach((root, id) => {
+        const projected = root.position.clone().project(camera)
+        const px = (projected.x * 0.5 + 0.5) * rect.width
+        const py = (-projected.y * 0.5 + 0.5) * rect.height
+        if (projected.z >= -1 && projected.z <= 1 && px >= left && px <= right && py >= top && py <= bottom) selected.push(id)
+      })
+      setSelectedIds(selected)
+      setSelectedId(selected[0] || null)
+      if (selected.length === 1) {
+        const root = roots.get(selected[0])
+        if (root) transform.attach(root)
+      } else transform.detach()
+      boxStart = null
+      boxPointerId = null
+      selectionBox.style.display = 'none'
+      controls.enabled = true
+    }
+    const onContextMenu = (event: MouseEvent) => { event.preventDefault() }
+    renderer.domElement.addEventListener('pointerdown', onPointerDown, true)
+    renderer.domElement.addEventListener('pointermove', onPointerMove, true)
+    renderer.domElement.addEventListener('pointerup', onPointerUp, true)
+    renderer.domElement.addEventListener('pointercancel', onPointerUp, true)
     renderer.domElement.addEventListener('contextmenu', onContextMenu)
-
+    
     const onDragOver = (event: DragEvent) => {
       const transfer = event.dataTransfer
       if (!editable || !transfer || !Array.from(transfer.types).includes('application/robotics-part')) return
@@ -298,13 +343,15 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       }
       if (!['w', 'a', 's', 'd'].includes(keyName)) return
       event.preventDefault()
-      const direction = new THREE.Vector3()
-      camera.getWorldDirection(direction)
-      direction.y = 0; direction.normalize()
-      const right = new THREE.Vector3().crossVectors(direction, camera.up).normalize()
-      const move = keyName === 'w' ? direction : keyName === 's' ? direction.clone().negate() : keyName === 'a' ? right.clone().negate() : right
-      const delta = move.multiplyScalar(0.28)
-      camera.position.add(delta); controls.target.add(delta)
+      const offset = camera.position.clone().sub(controls.target)
+      const spherical = new THREE.Spherical().setFromVector3(offset)
+      const angle = 0.045
+      if (keyName === 'a') spherical.theta -= angle
+      if (keyName === 'd') spherical.theta += angle
+      if (keyName === 'w') spherical.phi = Math.max(0.08, spherical.phi - angle)
+      if (keyName === 's') spherical.phi = Math.min(Math.PI - 0.08, spherical.phi + angle)
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical))
+      camera.lookAt(controls.target)
     }
     window.addEventListener('keydown', onKeyDown)
 
@@ -342,8 +389,12 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       }
       cancelAnimationFrame(frame)
       observer.disconnect()
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown, true)
+      renderer.domElement.removeEventListener('pointermove', onPointerMove, true)
+      renderer.domElement.removeEventListener('pointerup', onPointerUp, true)
+      renderer.domElement.removeEventListener('pointercancel', onPointerUp, true)
       renderer.domElement.removeEventListener('contextmenu', onContextMenu)
+      selectionBox.remove()
       window.removeEventListener('keydown', onKeyDown)
       renderer.domElement.removeEventListener('dragover', onDragOver)
       renderer.domElement.removeEventListener('drop', onDropPart)
@@ -377,7 +428,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       <button title="Chế độ khung dây" className={viewMode === 'wireframe' ? 'active' : ''} onClick={() => setViewMode(v => v === 'solid' ? 'wireframe' : 'solid')}><Cuboid size={16}/></button>
       <button title="Đặt lại góc nhìn" onClick={() => setResetView(v => v + 1)}><RotateCcw size={16}/></button>
     </div>
-    <div className="cad-view-hint">Chọn vật thể · Shift + click để chọn nhiều · WASD di chuyển camera · Kéo trái để xoay · Cuộn để zoom · Chuột phải mở menu</div>
+    <div className="cad-view-hint">Chọn vật thể · Shift + click để chọn nhiều · WASD xoay camera · Kéo trái xoay góc nhìn · Kéo phải để pan · Shift + kéo phải để chọn vùng · Cuộn để zoom</div>
     <div className="cad-axis-widget">X <b>Y</b> Z</div>
   </div>
 }
