@@ -252,3 +252,26 @@
 .cad-transform-tools button:hover,.cad-transform-tools button.active{background:#24434a;border-color:#3d716c;color:#9be6d8}
 .cad-transform-tools span{padding:0 7px;color:#8298a8;font-size:9px;white-space:nowrap}
 @media(max-width:600px){.cad-transform-tools{top:8px;left:8px;gap:2px;padding:4px}.cad-transform-tools button{padding:6px 7px;font-size:9px}.cad-transform-tools span{display:none}}
+
+
+/* Live CAD editor: millimeter properties, color/shape controls, view cube and context menu */
+.cad-part-row{align-items:flex-start}
+.cad-part-details{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.cad-part-details>b{font-size:10px;color:#d9e6ec}
+.cad-part-details>small{font-size:8px;color:#849aaa}
+.cad-part-options{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:5px}
+.cad-part-options label{display:flex;align-items:center;gap:4px;margin:0;color:#8298a8;font-size:8px}
+.cad-part-options select,.cad-part-options input:not([type=color]){width:55px;min-width:0;padding:4px;border:1px solid #3a5260;border-radius:4px;background:#0e1821;color:#dce9ee;font-size:9px}
+.cad-part-options input[type=color]{width:25px;height:23px;padding:1px;border:1px solid #3a5260;border-radius:4px;background:#0e1821;cursor:pointer}
+.cad-part-options .cad-dim-input{width:48px}
+.cad-view-cube{position:absolute;z-index:4;top:13px;right:66px;width:112px;padding:7px;border:1px solid #405566;border-radius:9px;background:#101b26eF;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 8px 28px #0006;backdrop-filter:blur(10px)}
+.cad-view-cube>span{font:8px 'DM Mono';letter-spacing:1px;color:#8198a8}
+.cad-view-cube>div{display:flex;gap:3px}
+.cad-view-cube button{min-width:27px;padding:5px 6px;border:1px solid #3b5665;border-radius:4px;background:#1b303d;color:#a9c1ce;font:8px 'DM Mono';cursor:pointer}
+.cad-view-cube button:hover{background:#28504f;color:#a4f0df;border-color:#5b9c8d}
+.cad-view-cube .cad-view-iso{width:100%;background:#23413e;color:#9ce2d5}
+.cad-context-menu{position:absolute;z-index:8;min-width:150px;padding:5px;border:1px solid #435a6a;border-radius:7px;background:#101b26;box-shadow:0 12px 35px #0009;display:flex;flex-direction:column;gap:3px}
+.cad-context-menu button{padding:8px 9px;border:0;border-radius:4px;background:transparent;color:#c7d6df;text-align:left;font-size:9px;cursor:pointer}
+.cad-context-menu button:hover{background:#24434a;color:#a4eddf}
+.cad-context-menu button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:600px){.cad-view-cube{top:56px;right:8px;transform:scale(.88);transform-origin:top right}.cad-part-options{gap:4px}.cad-part-options label{font-size:7px}}
