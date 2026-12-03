@@ -246,3 +246,9 @@
 .studio-auth-screen>.studio-auth-card{align-items:stretch}
 .studio-auth-screen>.studio-auth-card>svg{color:#78d8c6}
 @media(max-width:640px){.studio-auth-card{padding:24px}.studio-app .project-topbar{gap:10px}.studio-app .project-owner-actions{flex-wrap:wrap}}
+
+.cad-transform-tools{position:absolute;top:14px;left:14px;z-index:4;display:flex;align-items:center;gap:5px;padding:6px;border:1px solid #405566;border-radius:9px;background:#101b26ed;box-shadow:0 8px 28px #0006;backdrop-filter:blur(10px)}
+.cad-transform-tools button{padding:7px 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:#9bb0c0;font:10px 'DM Mono',monospace;cursor:pointer}
+.cad-transform-tools button:hover,.cad-transform-tools button.active{background:#24434a;border-color:#3d716c;color:#9be6d8}
+.cad-transform-tools span{padding:0 7px;color:#8298a8;font-size:9px;white-space:nowrap}
+@media(max-width:600px){.cad-transform-tools{top:8px;left:8px;gap:2px;padding:4px}.cad-transform-tools button{padding:6px 7px;font-size:9px}.cad-transform-tools span{display:none}}
