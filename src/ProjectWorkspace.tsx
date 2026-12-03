@@ -210,6 +210,9 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
     host.appendChild(selectionBox)
     let boxStart: { x: number; y: number } | null = null
     let boxPointerId: number | null = null
+    let orbitStart: { x: number; y: number } | null = null
+    let orbitPointerId: number | null = null
+    let leftPointerId: number | null = null
     const onPointerDown = (event: PointerEvent) => {
       if (!editable || transform.dragging) return
       if (event.button === 2 && event.shiftKey) {
@@ -227,7 +230,19 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
         renderer.domElement.setPointerCapture(event.pointerId)
         return
       }
+      if (event.button === 0 && event.shiftKey) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        orbitStart = { x: event.clientX, y: event.clientY }
+        orbitPointerId = event.pointerId
+        controls.enabled = false
+        renderer.domElement.setPointerCapture(event.pointerId)
+        return
+      }
       if (event.button !== 0) return
+      // Plain left-drag is reserved for selecting/manipulating parts, not camera orbit.
+      leftPointerId = event.pointerId
+      controls.enabled = false
       const rect = renderer.domElement.getBoundingClientRect()
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
@@ -248,6 +263,18 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       }
     }
     const onPointerMove = (event: PointerEvent) => {
+      if (orbitStart && orbitPointerId === event.pointerId) {
+        const dx = event.clientX - orbitStart.x
+        const dy = event.clientY - orbitStart.y
+        orbitStart = { x: event.clientX, y: event.clientY }
+        const offset = camera.position.clone().sub(controls.target)
+        const spherical = new THREE.Spherical().setFromVector3(offset)
+        spherical.theta -= dx * 0.006
+        spherical.phi = THREE.MathUtils.clamp(spherical.phi - dy * 0.006, 0.08, Math.PI - 0.08)
+        camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical))
+        camera.lookAt(controls.target)
+        return
+      }
       if (!boxStart || boxPointerId !== event.pointerId) return
       const rect = renderer.domElement.getBoundingClientRect()
       const x = event.clientX - rect.left, y = event.clientY - rect.top
@@ -258,6 +285,18 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       selectionBox.style.height = `${Math.abs(y - boxStart.y)}px`
     }
     const onPointerUp = (event: PointerEvent) => {
+      if (orbitPointerId === event.pointerId) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        orbitStart = null
+        orbitPointerId = null
+        controls.enabled = true
+        return
+      }
+      if (leftPointerId === event.pointerId) {
+        leftPointerId = null
+        controls.enabled = true
+      }
       if (!boxStart || boxPointerId !== event.pointerId) return
       const rect = renderer.domElement.getBoundingClientRect()
       const endX = event.clientX - rect.left, endY = event.clientY - rect.top
@@ -428,7 +467,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       <button title="Chế độ khung dây" className={viewMode === 'wireframe' ? 'active' : ''} onClick={() => setViewMode(v => v === 'solid' ? 'wireframe' : 'solid')}><Cuboid size={16}/></button>
       <button title="Đặt lại góc nhìn" onClick={() => setResetView(v => v + 1)}><RotateCcw size={16}/></button>
     </div>
-    <div className="cad-view-hint">Chọn vật thể · Shift + click để chọn nhiều · WASD xoay camera · Kéo trái xoay góc nhìn · Kéo phải để pan · Shift + kéo phải để chọn vùng · Cuộn để zoom</div>
+    <div className="cad-view-hint">Chọn vật thể · Shift + click để chọn nhiều · WASD xoay camera · Chuột trái chọn/chỉnh linh kiện · Shift + kéo trái xoay camera · Kéo phải để pan · Shift + kéo phải để chọn vùng · Cuộn để zoom</div>
     <div className="cad-axis-widget">X <b>Y</b> Z</div>
   </div>
 }
