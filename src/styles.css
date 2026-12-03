@@ -275,3 +275,5 @@
 .cad-context-menu button:hover{background:#24434a;color:#a4eddf}
 .cad-context-menu button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:600px){.cad-view-cube{top:56px;right:8px;transform:scale(.88);transform-origin:top right}.cad-part-options{gap:4px}.cad-part-options label{font-size:7px}}
+
+.cad-color-swatches{display:inline-flex;gap:2px;align-items:center}.cad-color-swatches button{width:12px;height:12px;padding:0;border:1px solid #8295a5;border-radius:3px;cursor:pointer}.cad-color-swatches button:hover{outline:1px solid #b7f2e7;outline-offset:1px}
