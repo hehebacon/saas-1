@@ -56,7 +56,7 @@ function readCadParts(raw: string): CadPart[] {
   }
 }
 
-function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { cadData: string; onCadChange?: (value: string) => void; onPartDrop?: (part: CadPart) => void; editable?: boolean }) {
+function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, editable = true }: { cadData: string; onCadChange?: (value: string) => void; onPartDrop?: (part: CadPart) => void; cameraStorageKey?: string; editable?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [showGrid, setShowGrid] = useState(true)
   const [viewMode, setViewMode] = useState<'solid' | 'wireframe'>('solid')
@@ -71,7 +71,13 @@ function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { ca
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#101a24')
     const camera = new THREE.PerspectiveCamera(42, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 100)
-    const savedPose = cameraPoseRef.current
+    let savedPose = cameraPoseRef.current
+    if (!savedPose && cameraStorageKey) {
+      try {
+        const stored = localStorage.getItem(`robotics-hub-camera:${cameraStorageKey}`)
+        if (stored) savedPose = JSON.parse(stored) as { position: [number, number, number]; target: [number, number, number] }
+      } catch { /* Ignore unavailable or invalid saved camera state. */ }
+    }
     camera.position.set(...(savedPose?.position || [6, 5, 7]))
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
@@ -263,6 +269,9 @@ function CadViewport({ cadData, onCadChange, onPartDrop, editable = true }: { ca
         position: [camera.position.x, camera.position.y, camera.position.z],
         target: [controls.target.x, controls.target.y, controls.target.z],
       }
+      if (cameraStorageKey) {
+        try { localStorage.setItem(`robotics-hub-camera:${cameraStorageKey}`, JSON.stringify(cameraPoseRef.current)) } catch { /* Storage may be unavailable. */ }
+      }
       cancelAnimationFrame(frame)
       observer.disconnect()
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
@@ -380,7 +389,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
           <div className="cad-assembly-drop-note">＋ Thả thêm khối ở bất kỳ đâu trong vùng này</div>
         </div>
       </div>
-      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Editor</b><span>Thả linh kiện trực tiếp vào mô hình — dữ liệu đồng bộ với Code</span></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad} onCadChange={setCad} onPartDrop={addPart}/><div className="cad-preview-drop-hint">＋ Thả linh kiện vào đây để thêm trực tiếp vào mô hình</div><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
+      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Editor</b><span>Thả linh kiện trực tiếp vào mô hình — dữ liệu đồng bộ với Code</span></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad} onCadChange={setCad} onPartDrop={addPart} cameraStorageKey={projectId}/><div className="cad-preview-drop-hint">＋ Thả linh kiện vào đây để thêm trực tiếp vào mô hình</div><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
       <div className="cad-bottom-actions"><button className="project-save-btn" disabled={busy} onClick={onSaveCad}><Save size={15}/>{busy ? 'Đang lưu…' : 'Lưu thiết kế'}</button><button className="cad-test-btn" onClick={runTest}><Check size={15}/> Test cấu hình</button></div>
     </div>}
 
