@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { ArrowLeft, ArrowRight, Bot, Check, Code2, Copy, Cuboid, Eye, FileCode2, Globe2, Grid3X3, LockKeyhole, RotateCcw, Save, Share2, ShieldCheck, Sparkles } from 'lucide-react'
 import { ADVANCED_APP_URL, MAIN_APP_URL, PROGRAM_APP_URL } from './studioUrls'
 
@@ -44,7 +45,7 @@ const starterCad = `{
   "notes": "Add dimensions, constraints and component references here."
 }`
 
-type CadPart = { name: string; type: string; quantity: number }
+type CadPart = { id?: string; name: string; type: string; quantity: number; position?: [number, number, number]; rotation?: [number, number, number]; scale?: [number, number, number] }
 
 function readCadParts(raw: string): CadPart[] {
   try {
@@ -55,11 +56,13 @@ function readCadParts(raw: string): CadPart[] {
   }
 }
 
-function CadViewport({ cadData }: { cadData: string }) {
+function CadViewport({ cadData, onCadChange, editable = true }: { cadData: string; onCadChange?: (value: string) => void; editable?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [showGrid, setShowGrid] = useState(true)
   const [viewMode, setViewMode] = useState<'solid' | 'wireframe'>('solid')
   const [resetView, setResetView] = useState(0)
+  const [toolMode, setToolMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   useEffect(() => {
     const host = hostRef.current
@@ -73,6 +76,7 @@ function CadViewport({ cadData }: { cadData: string }) {
     renderer.setSize(host.clientWidth, host.clientHeight)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
     host.appendChild(renderer.domElement)
 
     scene.add(new THREE.HemisphereLight(0xc6e7ff, 0x253342, 2.1))
@@ -89,83 +93,159 @@ function CadViewport({ cadData }: { cadData: string }) {
     const metal = new THREE.MeshStandardMaterial({ color: 0x527f9b, metalness: 0.62, roughness: 0.32, wireframe: viewMode === 'wireframe' })
     const dark = new THREE.MeshStandardMaterial({ color: 0x172c3c, metalness: 0.38, roughness: 0.48, wireframe: viewMode === 'wireframe' })
     const accent = new THREE.MeshStandardMaterial({ color: 0x75d9c8, metalness: 0.25, roughness: 0.3, wireframe: viewMode === 'wireframe' })
-    const addBox = (w:number,h:number,d:number, material:THREE.Material, x:number,y:number,z:number) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material)
-      mesh.position.set(x,y,z)
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-      assembly.add(mesh)
-      return mesh
-    }
     const parts = readCadParts(cadData)
-    // Draw a small chassis plus component models derived from the project's saved parts list.
+    const roots = new Map<string, THREE.Group>()
+
     if (parts.length) {
-      addBox(3.6,0.28,2.3,dark,0,0.22,0)
-      const visibleParts = parts.flatMap(part => Array.from({ length: Math.max(1, Math.min(4, Number(part.quantity) || 1)) }, (_, index) => ({ ...part, copy: index }))).slice(0, 16)
-      visibleParts.forEach((part, index) => {
-        const x = ((index % 4) - 1.5) * 0.82
-        const z = Math.floor(index / 4) * 0.72 - 0.55
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.28, 2.3), dark)
+      chassis.position.set(0, 0.22, 0)
+      chassis.castShadow = true
+      chassis.receiveShadow = true
+      assembly.add(chassis)
+      parts.forEach((part, index) => {
+        const id = part.id || `part-${index}`
+        const root = new THREE.Group()
+        root.name = part.name
+        root.userData.partId = id
+        const position = part.position || [((index % 4) - 1.5) * 0.82, 0.58, Math.floor(index / 4) * 0.72 - 0.55] as [number, number, number]
+        const rotation = part.rotation || [0, 0, 0]
+        const scale = part.scale || [1, 1, 1]
+        root.position.set(...position)
+        root.rotation.set(...rotation)
+        root.scale.set(...scale)
         const type = part.type.toLowerCase()
         const material = /sensor|controller|electronic|board|mcu/.test(type) ? accent : /motor|actuator|servo/.test(type) ? metal : dark
-        if (/motor|actuator|servo/.test(type)) {
-          const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.5,24), material)
-          motor.rotation.z = Math.PI / 2
-          motor.position.set(x,0.58,z)
-          motor.castShadow = true
-          assembly.add(motor)
-        } else if (/sensor/.test(type)) {
-          const sensor = new THREE.Mesh(new THREE.SphereGeometry(0.23,20,16), material)
-          sensor.position.set(x,0.62,z)
-          sensor.castShadow = true
-          assembly.add(sensor)
-        } else {
-          addBox(0.58,0.42,0.5,material,x,0.55,z)
+        const quantity = Math.max(1, Math.min(4, Number(part.quantity) || 1))
+        for (let copy = 0; copy < quantity; copy++) {
+          const item = new THREE.Group()
+          item.position.x = (copy - (quantity - 1) / 2) * 0.42
+          if (/motor|actuator|servo/.test(type)) {
+            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.5, 24), material)
+            mesh.rotation.z = Math.PI / 2
+            mesh.castShadow = true
+            item.add(mesh)
+          } else if (/sensor/.test(type)) {
+            const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 16), material)
+            mesh.castShadow = true
+            item.add(mesh)
+          } else {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.42, 0.5), material)
+            mesh.castShadow = true
+            item.add(mesh)
+          }
+          root.add(item)
         }
+        roots.set(id, root)
+        assembly.add(root)
       })
-      addBox(0.34,0.22,0.34,accent,0,0.9,0)
     }
-    const grid = new THREE.GridHelper(16,32,0x426475,0x263b4b)
+    const grid = new THREE.GridHelper(16, 32, 0x426475, 0x263b4b)
     grid.position.y = -0.02
     scene.add(grid)
     grid.visible = showGrid
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.dampingFactor = 0.07
-    controls.target.set(0,0.65,0)
+    controls.target.set(0, 0.65, 0)
     controls.minDistance = 3
     controls.maxDistance = 18
+
+    const transform = new TransformControls(camera, renderer.domElement)
+    transform.setMode(toolMode)
+    scene.add(transform.getHelper())
+    transform.addEventListener('dragging-changed', event => {
+      controls.enabled = !event.value
+      if (!event.value && editable && onCadChange) {
+        const object = transform.object
+        const id = object?.userData.partId as string | undefined
+        if (object && id) {
+          const current = readCadParts(cadData)
+          const updated = current.map((part, index) => {
+            const partId = part.id || `part-${index}`
+            return partId === id ? {
+              ...part,
+              id,
+              position: [object.position.x, object.position.y, object.position.z] as [number, number, number],
+              rotation: [object.rotation.x, object.rotation.y, object.rotation.z] as [number, number, number],
+              scale: [object.scale.x, object.scale.y, object.scale.z] as [number, number, number],
+            } : part
+          })
+          try {
+            const parsed = JSON.parse(cadData) as Record<string, unknown>
+            onCadChange(JSON.stringify({ ...parsed, parts: updated }, null, 2))
+          } catch { /* keep the current editor text if it is invalid */ }
+        }
+      }
+    })
+
+    const raycaster = new THREE.Raycaster()
+    const pointer = new THREE.Vector2()
+    const onPointerDown = (event: PointerEvent) => {
+      if (!editable || transform.dragging) return
+      const rect = renderer.domElement.getBoundingClientRect()
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(pointer, camera)
+      const hits = raycaster.intersectObjects(assembly.children, true)
+      let node = hits[0]?.object as THREE.Object3D | undefined
+      while (node && node.parent !== assembly && node.parent) node = node.parent
+      const id = node?.userData.partId as string | undefined
+      if (id) {
+        setSelectedId(id)
+        const root = roots.get(id)
+        if (root) transform.attach(root)
+      } else {
+        setSelectedId(null)
+        transform.detach()
+      }
+    }
+    renderer.domElement.addEventListener('pointerdown', onPointerDown)
+
+    const selected = selectedId ? roots.get(selectedId) : undefined
+    if (selected && editable) transform.attach(selected)
+    else transform.detach()
+
     const resize = () => {
-      const w=host.clientWidth, h=host.clientHeight
+      const w = host.clientWidth, h = host.clientHeight
       if (!w || !h) return
-      camera.aspect=w/h
+      camera.aspect = w / h
       camera.updateProjectionMatrix()
-      renderer.setSize(w,h)
+      renderer.setSize(w, h)
     }
     const observer = new ResizeObserver(resize)
     observer.observe(host)
-    let frame=0
-    const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+    let frame = 0
+    const animate = () => { frame = requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera) }
     animate()
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       controls.dispose()
-      assembly.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>mat.dispose())}})
+      transform.dispose()
+      assembly.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const mats = Array.isArray(obj.material) ? obj.material : [obj.material]; mats.forEach(mat => mat.dispose()) } })
       grid.geometry.dispose()
-      if(Array.isArray(grid.material)) grid.material.forEach(mat=>mat.dispose()); else grid.material.dispose()
+      if (Array.isArray(grid.material)) grid.material.forEach(mat => mat.dispose()); else grid.material.dispose()
+      metal.dispose(); dark.dispose(); accent.dispose()
       renderer.dispose()
-      if(renderer.domElement.parentElement===host) host.removeChild(renderer.domElement)
+      if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement)
     }
-  }, [showGrid, viewMode, resetView, cadData])
+  }, [showGrid, viewMode, resetView, cadData, selectedId, toolMode, editable, onCadChange])
 
   return <div className="cad-viewport-wrap">
     <div ref={hostRef} className="cad-viewport"/>
+    {editable && <div className="cad-transform-tools">
+      <button className={toolMode === 'translate' ? 'active' : ''} title="Di chuyển" onClick={() => setToolMode('translate')}>Move</button>
+      <button className={toolMode === 'rotate' ? 'active' : ''} title="Xoay" onClick={() => setToolMode('rotate')}>Rotate</button>
+      <button className={toolMode === 'scale' ? 'active' : ''} title="Đổi kích thước" onClick={() => setToolMode('scale')}>Scale</button>
+      <span>{selectedId ? 'Đã chọn linh kiện' : 'Chọn linh kiện để chỉnh sửa'}</span>
+    </div>}
     <div className="cad-floating-tools">
-      <button title="Hiện/ẩn lưới" className={showGrid?'active':''} onClick={()=>setShowGrid(v=>!v)}><Grid3X3 size={16}/></button>
-      <button title="Chế độ khung dây" className={viewMode==='wireframe'?'active':''} onClick={()=>setViewMode(v=>v==='solid'?'wireframe':'solid')}><Cuboid size={16}/></button>
-      <button title="Đặt lại góc nhìn" onClick={()=>setResetView(v=>v+1)}><RotateCcw size={16}/></button>
+      <button title="Hiện/ẩn lưới" className={showGrid ? 'active' : ''} onClick={() => setShowGrid(v => !v)}><Grid3X3 size={16}/></button>
+      <button title="Chế độ khung dây" className={viewMode === 'wireframe' ? 'active' : ''} onClick={() => setViewMode(v => v === 'solid' ? 'wireframe' : 'solid')}><Cuboid size={16}/></button>
+      <button title="Đặt lại góc nhìn" onClick={() => setResetView(v => v + 1)}><RotateCcw size={16}/></button>
     </div>
-    <div className="cad-view-hint">Kéo để xoay · Cuộn để zoom · Chuột phải để di chuyển</div>
+    <div className="cad-view-hint">Chọn vật thể · Move / Rotate / Scale · Kéo để xoay camera · Cuộn để zoom</div>
     <div className="cad-axis-widget">X <b>Y</b> Z</div>
   </div>
 }
@@ -190,7 +270,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
     try { data = JSON.parse(cad) as Record<string, unknown> } catch { /* start from a clean project model */ }
     setCad(JSON.stringify({ ...data, assembly: data.assembly || 'Robot assembly', units: data.units || 'mm', parts: next }, null, 2))
   }
-  const addPart = (part: CadPart) => setParts([...parts, part])
+  const addPart = (part: CadPart) => setParts([...parts, { ...part, id: part.id || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `part-${Date.now()}-${parts.length}`) }])
   const templates = [
     { label: 'Robot 2 bánh', parts: [{ name: 'Chassis', type: 'Structure', quantity: 1 }, { name: 'DC motor trái', type: 'Motor', quantity: 1 }, { name: 'DC motor phải', type: 'Motor', quantity: 1 }, { name: 'Controller board', type: 'Electronics', quantity: 1 }, { name: 'Distance sensor', type: 'Sensor', quantity: 1 }] },
     { label: 'Mạch cảm biến', parts: [{ name: 'Controller board', type: 'Electronics', quantity: 1 }, { name: 'Distance sensor', type: 'Sensor', quantity: 2 }, { name: 'Power module', type: 'Electronics', quantity: 1 }] },
@@ -253,7 +333,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
           <div className="cad-assembly-drop-note">＋ Thả thêm khối ở bất kỳ đâu trong vùng này</div>
         </div>
       </div>
-      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Editor</b><span>Thả linh kiện trực tiếp vào mô hình — dữ liệu đồng bộ với Code</span></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad}/><div className="cad-preview-drop-hint">＋ Thả linh kiện vào đây để thêm trực tiếp vào mô hình</div><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
+      <div className="cad-preview-section"><div className="cad-subhead"><b>Live 3D Editor</b><span>Thả linh kiện trực tiếp vào mô hình — dữ liệu đồng bộ với Code</span></div><div className="project-cad-preview cad-direct-drop" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' }} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}><CadViewport cadData={cad} onCadChange={setCad}/><div className="cad-preview-drop-hint">＋ Thả linh kiện vào đây để thêm trực tiếp vào mô hình</div><div className="project-cad-caption">Interactive 3D assembly · Orbit / Zoom · mm</div></div></div>
       <div className="cad-bottom-actions"><button className="project-save-btn" disabled={busy} onClick={onSaveCad}><Save size={15}/>{busy ? 'Đang lưu…' : 'Lưu thiết kế'}</button><button className="cad-test-btn" onClick={runTest}><Check size={15}/> Test cấu hình</button></div>
     </div>}
 
@@ -463,7 +543,7 @@ export function ProjectTemplateView({ payload }: { payload: Payload }) {
       </nav>
       <section className="template-content">
         {tab === 'overview' && <><h2>Tổng quan dự án</h2><p>{project.description || 'Không có mô tả bổ sung.'}</p><div className="template-resource-grid"><button onClick={()=>setTab('cad')}><Cuboid size={22}/><b>CAD Studio</b><span>{files.some(file=>file.kind==='cad')?'Có dữ liệu thiết kế':'Chưa có dữ liệu thiết kế'}</span></button><button onClick={()=>setTab('firmware')}><Code2 size={22}/><b>Code Studio</b><span>{files.some(file=>file.kind==='firmware')?'Có firmware trong dự án':'Chưa có firmware'}</span></button><button onClick={()=>setTab('simulation')}><Sparkles size={22}/><b>Mô phỏng</b><span>{otherFiles.some(file=>file.kind==='simulation')?'Có dữ liệu mô phỏng':'Chưa có dữ liệu mô phỏng'}</span></button><button onClick={()=>setTab('documents')}><FileCode2 size={22}/><b>Tài liệu</b><span>{otherFiles.filter(file=>file.kind==='document').length} tài liệu được lưu</span></button></div></>}
-        {tab === 'cad' && <><h2>CAD Studio · Mô hình 3D</h2><p>Viewport dựng mô hình 3D từ danh sách linh kiện đã lưu trong dự án.</p><div className="project-cad-preview"><CadViewport cadData={cad}/><div className="project-cad-caption">Interactive 3D preview · Read only</div></div><pre>{cad}</pre></>}
+        {tab === 'cad' && <><h2>CAD Studio · Mô hình 3D</h2><p>Viewport dựng mô hình 3D từ danh sách linh kiện đã lưu trong dự án.</p><div className="project-cad-preview"><CadViewport cadData={cad} editable={false}/><div className="project-cad-caption">Interactive 3D preview · Read only</div></div><pre>{cad}</pre></>}
         {tab === 'firmware' && <><h2>Code Studio · Firmware</h2><p>Firmware là một phần của dự án được chia sẻ.</p><pre>{firmware}</pre></>}
         {tab === 'simulation' && <><h2>Dữ liệu mô phỏng</h2><p>{otherFiles.find(file=>file.kind==='simulation')?.content || 'Chưa có dữ liệu mô phỏng được lưu.'}</p></>}
         {tab === 'documents' && <><h2>Tài liệu dự án</h2>{otherFiles.filter(file=>file.kind==='document').length ? otherFiles.filter(file=>file.kind==='document').map(file=><article key={file.id}><h3>{file.name}</h3><pre>{file.content}</pre></article>) : <p>Chưa có tài liệu được lưu trong dự án.</p>}</>}
