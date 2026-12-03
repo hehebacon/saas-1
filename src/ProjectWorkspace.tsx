@@ -45,7 +45,7 @@ const starterCad = `{
   "notes": "Add dimensions, constraints and component references here."
 }`
 
-type CadPart = { id?: string; name: string; type: string; quantity: number; position?: [number, number, number]; rotation?: [number, number, number]; scale?: [number, number, number] }
+type CadPart = { id?: string; name: string; type: string; quantity: number; shape?: string; color?: string; dimensions?: [number, number, number]; position?: [number, number, number]; rotation?: [number, number, number]; scale?: [number, number, number] }
 
 function readCadParts(raw: string): CadPart[] {
   try {
@@ -63,6 +63,9 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
   const [resetView, setResetView] = useState(0)
   const [toolMode, setToolMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [viewPreset, setViewPreset] = useState<'iso' | 'front' | 'back' | 'left' | 'right' | 'top'>('iso')
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  const clipboardRef = useRef<CadPart[]>([])
   const cameraPoseRef = useRef<{ position: [number, number, number]; target: [number, number, number] } | null>(null)
 
   useEffect(() => {
@@ -78,7 +81,10 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
         if (stored) savedPose = JSON.parse(stored) as { position: [number, number, number]; target: [number, number, number] }
       } catch { /* Ignore unavailable or invalid saved camera state. */ }
     }
-    camera.position.set(...(savedPose?.position || [6, 5, 7]))
+    const cameraTarget = savedPose?.target || [0, 0.65, 0]
+    const presetOffsets: Record<typeof viewPreset, [number, number, number]> = { iso: [6, 5, 7], front: [0, 1, 10], back: [0, 1, -10], left: [-10, 1, 0], right: [10, 1, 0], top: [0, 12, 0.01] }
+    const presetPosition = new THREE.Vector3(...cameraTarget).add(new THREE.Vector3(...presetOffsets[viewPreset]))
+    camera.position.copy(viewPreset === 'iso' && savedPose ? new THREE.Vector3(...savedPose.position) : presetPosition)
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(host.clientWidth, host.clientHeight)
@@ -122,25 +128,33 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
         root.rotation.set(...rotation)
         root.scale.set(...scale)
         const type = part.type.toLowerCase()
-        const material = /sensor|controller|electronic|board|mcu/.test(type) ? accent : /motor|actuator|servo/.test(type) ? metal : dark
+        const dims = part.dimensions || [58, 42, 50]
+        const sx = Math.max(0.05, Number(dims[0]) / 100)
+        const sy = Math.max(0.05, Number(dims[1]) / 100)
+        const sz = Math.max(0.05, Number(dims[2]) / 100)
+        const material = new THREE.MeshStandardMaterial({ color: part.color || (/sensor|controller|electronic|board|mcu/.test(type) ? '#75d9c8' : /motor|actuator|servo/.test(type) ? '#527f9b' : '#31495a'), metalness: 0.38, roughness: 0.42, wireframe: viewMode === 'wireframe' })
         const quantity = Math.max(1, Math.min(4, Number(part.quantity) || 1))
         for (let copy = 0; copy < quantity; copy++) {
           const item = new THREE.Group()
           item.position.x = (copy - (quantity - 1) / 2) * 0.42
-          if (/motor|actuator|servo/.test(type)) {
-            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.5, 24), material)
-            mesh.rotation.z = Math.PI / 2
-            mesh.castShadow = true
-            item.add(mesh)
-          } else if (/sensor/.test(type)) {
-            const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 16), material)
-            mesh.castShadow = true
-            item.add(mesh)
-          } else {
-            const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.42, 0.5), material)
-            mesh.castShadow = true
-            item.add(mesh)
-          }
+          const shape = (part.shape || (/motor|actuator|servo/.test(type) ? 'cylinder' : /sensor/.test(type) ? 'sphere' : 'box')).toLowerCase()
+          let geometry: THREE.BufferGeometry
+          if (shape === 'sphere') geometry = new THREE.SphereGeometry(Math.max(sx, sy, sz) / 2, 24, 18)
+          else if (shape === 'cylinder') geometry = new THREE.CylinderGeometry(sx / 2, sx / 2, sy, 24)
+          else if (shape === 'cone') geometry = new THREE.ConeGeometry(Math.max(sx, sz) / 2, sy, 24)
+          else if (shape === 'torus') geometry = new THREE.TorusGeometry(Math.max(sx, sz) / 2, Math.max(0.025, Math.min(sx, sz) / 8), 12, 32)
+          else if (shape === 'capsule') geometry = new THREE.CapsuleGeometry(Math.min(sx, sz) / 3, Math.max(0.05, sy - Math.min(sx, sz) / 1.5), 6, 16)
+          else if (shape === 'wedge') {
+            const wedge = new THREE.Shape()
+            wedge.moveTo(-sx / 2, -sy / 2); wedge.lineTo(sx / 2, -sy / 2); wedge.lineTo(sx / 2, sy / 2); wedge.lineTo(-sx / 2, -sy / 2)
+            geometry = new THREE.ExtrudeGeometry(wedge, { depth: sz, bevelEnabled: false })
+            geometry.translate(0, 0, -sz / 2)
+          } else geometry = new THREE.BoxGeometry(sx, sy, sz)
+          const mesh = new THREE.Mesh(geometry, material)
+          if (shape === 'cylinder' && /motor|actuator|servo/.test(type)) mesh.rotation.z = Math.PI / 2
+          mesh.castShadow = true
+          mesh.receiveShadow = true
+          item.add(mesh)
           root.add(item)
         }
         roots.set(id, root)
@@ -154,7 +168,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.dampingFactor = 0.07
-    controls.target.set(...(savedPose?.target || [0, 0.65, 0]))
+    controls.target.set(...cameraTarget)
     controls.minDistance = 3
     controls.maxDistance = 18
 
@@ -202,12 +216,27 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
         setSelectedId(id)
         const root = roots.get(id)
         if (root) transform.attach(root)
-      } else {
+      } else if (!event.shiftKey) {
         setSelectedId(null)
         transform.detach()
       }
     }
+    const onContextMenu = (event: MouseEvent) => {
+      if (!editable) return
+      event.preventDefault()
+      const rect = renderer.domElement.getBoundingClientRect()
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(pointer, camera)
+      const hit = raycaster.intersectObjects(assembly.children, true)[0]?.object
+      let node = hit as THREE.Object3D | undefined
+      while (node && node.parent !== assembly && node.parent) node = node.parent
+      const id = node?.userData.partId as string | undefined
+      if (id) { setSelectedId(id); const root = roots.get(id); if (root) transform.attach(root) }
+      setContextMenu({ x: Math.min(event.clientX - rect.left, rect.width - 170), y: Math.min(event.clientY - rect.top, rect.height - 150) })
+    }
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
+    renderer.domElement.addEventListener('contextmenu', onContextMenu)
 
     const onDragOver = (event: DragEvent) => {
       const transfer = event.dataTransfer
@@ -240,6 +269,21 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
     }
     renderer.domElement.addEventListener('dragover', onDragOver)
     renderer.domElement.addEventListener('drop', onDropPart)
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+      const keyName = event.key.toLowerCase()
+      if (!['w', 'a', 's', 'd'].includes(keyName)) return
+      event.preventDefault()
+      const direction = new THREE.Vector3()
+      camera.getWorldDirection(direction)
+      direction.y = 0; direction.normalize()
+      const right = new THREE.Vector3().crossVectors(direction, camera.up).normalize()
+      const move = keyName === 'w' ? direction : keyName === 's' ? direction.clone().negate() : keyName === 'a' ? right.clone().negate() : right
+      const delta = move.multiplyScalar(0.28)
+      camera.position.add(delta); controls.target.add(delta)
+    }
+    window.addEventListener('keydown', onKeyDown)
 
     const selected = selectedId ? roots.get(selectedId) : undefined
     if (selected && editable) transform.attach(selected)
@@ -276,6 +320,8 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       cancelAnimationFrame(frame)
       observer.disconnect()
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('contextmenu', onContextMenu)
+      window.removeEventListener('keydown', onKeyDown)
       renderer.domElement.removeEventListener('dragover', onDragOver)
       renderer.domElement.removeEventListener('drop', onDropPart)
       controls.dispose()
@@ -287,7 +333,17 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       renderer.dispose()
       if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement)
     }
-  }, [showGrid, viewMode, resetView, cadData, selectedId, toolMode, editable, onCadChange, onPartDrop])
+  }, [showGrid, viewMode, resetView, cadData, selectedId, toolMode, editable, onCadChange, onPartDrop, viewPreset])
+
+  const updateSelectedParts = (transformer: (part: CadPart) => CadPart) => {
+    if (!onCadChange || !selectedId) return
+    const current = readCadParts(cadData)
+    const next = current.map((part, index) => (part.id || `part-${index}`) === selectedId ? transformer(part) : part)
+    try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: next }, null, 2)) } catch { /* ignore invalid CAD */ }
+  }
+  const copySelected = () => { const selected = readCadParts(cadData).filter((part, index) => (part.id || `part-${index}`) === selectedId); clipboardRef.current = selected; setContextMenu(null) }
+  const pasteCopied = () => { if (onPartDrop) clipboardRef.current.forEach(part => onPartDrop({ ...part, id: undefined, position: [((part.position?.[0] || 0) + 0.6), part.position?.[1] || 0.58, ((part.position?.[2] || 0) + 0.6)] })); setContextMenu(null) }
+  const deleteSelected = () => { if (onCadChange && selectedId) { const next = readCadParts(cadData).filter((part, index) => (part.id || `part-${index}`) !== selectedId); try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: next }, null, 2)) } catch { /* ignore invalid CAD */ } } setSelectedId(null); setContextMenu(null) }
 
   return <div className="cad-viewport-wrap">
     <div ref={hostRef} className="cad-viewport"/>
@@ -297,12 +353,14 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       <button className={toolMode === 'scale' ? 'active' : ''} title="Đổi kích thước" onClick={() => setToolMode('scale')}>Scale</button>
       <span>{selectedId ? 'Đã chọn linh kiện' : 'Chọn linh kiện để chỉnh sửa'}</span>
     </div>}
+    {editable && <div className="cad-view-cube" aria-label="Chọn hướng nhìn"><span>VIEW</span><button onClick={() => setViewPreset('top')}>TOP</button><div><button onClick={() => setViewPreset('left')}>L</button><button onClick={() => setViewPreset('front')}>F</button><button onClick={() => setViewPreset('right')}>R</button></div><button onClick={() => setViewPreset('back')}>BACK</button><button className="cad-view-iso" onClick={() => setViewPreset('iso')}>ISO</button></div>}
+    {contextMenu && editable && <div className="cad-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onPointerDown={event => event.stopPropagation()}><button onClick={copySelected}>Copy selected</button><button onClick={pasteCopied} disabled={!clipboardRef.current.length}>Paste</button><button onClick={deleteSelected} disabled={!selectedId}>Delete selected</button><button onClick={() => setContextMenu(null)}>Close</button></div>}
     <div className="cad-floating-tools">
       <button title="Hiện/ẩn lưới" className={showGrid ? 'active' : ''} onClick={() => setShowGrid(v => !v)}><Grid3X3 size={16}/></button>
       <button title="Chế độ khung dây" className={viewMode === 'wireframe' ? 'active' : ''} onClick={() => setViewMode(v => v === 'solid' ? 'wireframe' : 'solid')}><Cuboid size={16}/></button>
       <button title="Đặt lại góc nhìn" onClick={() => setResetView(v => v + 1)}><RotateCcw size={16}/></button>
     </div>
-    <div className="cad-view-hint">Chọn vật thể · Move / Rotate / Scale · Kéo để xoay camera · Cuộn để zoom</div>
+    <div className="cad-view-hint">Chọn vật thể · Shift + click để chọn nhiều · WASD di chuyển camera · Kéo trái để xoay · Cuộn để zoom · Chuột phải mở menu</div>
     <div className="cad-axis-widget">X <b>Y</b> Z</div>
   </div>
 }
@@ -386,7 +444,7 @@ function CadStudio({ cad, setCad, code, setCode, busy, onSaveCad, onSaveCode, in
         </aside>
         <div className="cad-assembly-area" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const raw = event.dataTransfer.getData('application/robotics-part'); if (raw) { try { addPart(JSON.parse(raw) as CadPart) } catch { /* ignore malformed drag data */ } } }}>
           <div className="cad-assembly-title"><div><b>Workspace · Assembly</b><span>{parts.length} nhóm linh kiện</span></div><button onClick={() => setParts([])}>Xóa tất cả</button></div>
-          {parts.length === 0 ? <div className="cad-drop-empty"><Cuboid size={32}/><b>Thả linh kiện vào đây</b><span>Hoặc chọn một mẫu robot phía trên</span></div> : <div className="cad-part-list">{parts.map((part, index) => <div className="cad-part-row" key={`${part.name}-${index}`}><span className="cad-part-symbol">{/motor|actuator/i.test(part.type) ? '⚙' : /sensor/i.test(part.type) ? '◉' : /electronic/i.test(part.type) ? '▦' : '▰'}</span><div><b>{part.name}</b><small>{part.type}</small></div><label>Qty <input type="number" min="1" max="20" value={part.quantity} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(20, Number(event.target.value) || 1)) } : item))}/></label><button aria-label={`Xóa ${part.name}`} onClick={() => setParts(parts.filter((_, i) => i !== index))}>×</button></div>)}</div>}
+          {parts.length === 0 ? <div className="cad-drop-empty"><Cuboid size={32}/><b>Thả linh kiện vào đây</b><span>Hoặc chọn một mẫu robot phía trên</span></div> : <div className="cad-part-list">{parts.map((part, index) => <div className="cad-part-row" key={`${part.name}-${index}`}><span className="cad-part-symbol">{/motor|actuator/i.test(part.type) ? '⚙' : /sensor/i.test(part.type) ? '◉' : /electronic/i.test(part.type) ? '▦' : '▰'}</span><div className="cad-part-details"><b>{part.name}</b><small>{part.type}</small><div className="cad-part-options"><label>Shape <select value={part.shape || 'box'} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, shape: event.target.value } : item))}><option value="box">Box</option><option value="sphere">Sphere</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option><option value="torus">Torus</option><option value="capsule">Capsule</option><option value="wedge">Wedge</option></select></label><label>Color <input aria-label="Màu linh kiện" type="color" value={part.color || '#527f9b'} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, color: event.target.value } : item))}/></label><label>mm X/Y/Z <input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[0] || 58} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [Math.max(1, Number(event.target.value) || 1), ...(item.dimensions || [58,42,50]).slice(1)] as [number,number,number] } : item))}/><input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[1] || 42} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [(item.dimensions || [58,42,50])[0], Math.max(1, Number(event.target.value) || 1), (item.dimensions || [58,42,50])[2]] } : item))}/><input className="cad-dim-input" type="number" min="1" max="2000" value={part.dimensions?.[2] || 50} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, dimensions: [(item.dimensions || [58,42,50])[0], (item.dimensions || [58,42,50])[1], Math.max(1, Number(event.target.value) || 1)] } : item))}/></label></div></div><label>Qty <input type="number" min="1" max="20" value={part.quantity} onChange={event => setParts(parts.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(20, Number(event.target.value) || 1)) } : item))}/></label><button aria-label={`Xóa ${part.name}`} onClick={() => setParts(parts.filter((_, i) => i !== index))}>×</button></div>)}</div>}
           <div className="cad-assembly-drop-note">＋ Thả thêm khối ở bất kỳ đâu trong vùng này</div>
         </div>
       </div>
