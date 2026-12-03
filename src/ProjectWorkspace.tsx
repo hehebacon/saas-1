@@ -83,7 +83,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       } catch { /* Ignore unavailable or invalid saved camera state. */ }
     }
     const cameraTarget: [number, number, number] = savedPose?.target || [0, 0.65, 0]
-    const presetOffsets: Record<typeof viewPreset, [number, number, number]> = { iso: [6, 5, 7], front: [0, 1, 10], back: [0, 1, -10], left: [-10, 1, 0], right: [10, 1, 0], top: [0, 12, 0.01] }
+    const presetOffsets: Record<typeof viewPreset, [number, number, number]> = { saved: [6, 5, 7], iso: [6, 5, 7], front: [0, 1, 10], back: [0, 1, -10], left: [-10, 1, 0], right: [10, 1, 0], top: [0, 12, 0.01] }
     const presetPosition = new THREE.Vector3(...cameraTarget).add(new THREE.Vector3(...presetOffsets[viewPreset === 'saved' ? 'iso' : viewPreset]))
     camera.position.copy(viewPreset === 'saved' && savedPose ? new THREE.Vector3(...savedPose.position) : presetPosition)
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
