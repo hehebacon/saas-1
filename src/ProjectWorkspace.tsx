@@ -64,6 +64,10 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
   const [toolMode, setToolMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const selectedIdRef = useRef<string | null>(selectedId)
+  const selectedIdsRef = useRef<string[]>(selectedIds)
+  selectedIdRef.current = selectedId
+  selectedIdsRef.current = selectedIds
   const [viewPreset, setViewPreset] = useState<'saved' | 'iso' | 'front' | 'back' | 'left' | 'right' | 'top'>('saved')
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const clipboardRef = useRef<CadPart[]>([])
@@ -363,7 +367,9 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
       const keyName = event.key.toLowerCase()
       if ((event.ctrlKey || event.metaKey) && keyName === 'c') {
-        const ids = new Set(selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])
+        const currentSelectedIds = selectedIdsRef.current
+        const currentSelectedId = selectedIdRef.current
+        const ids = new Set(currentSelectedIds.length ? currentSelectedIds : currentSelectedId ? [currentSelectedId] : [])
         clipboardRef.current = readCadParts(cadData).filter((part, index) => ids.has(part.id || `part-${index}`))
         return
       }
@@ -376,7 +382,9 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
         return
       }
       if (keyName === 'delete' || keyName === 'backspace') {
-        const ids = new Set(selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])
+        const currentSelectedIds = selectedIdsRef.current
+        const currentSelectedId = selectedIdRef.current
+        const ids = new Set(currentSelectedIds.length ? currentSelectedIds : currentSelectedId ? [currentSelectedId] : [])
         if (onCadChange && ids.size) { const next = readCadParts(cadData).filter((part, index) => !ids.has(part.id || `part-${index}`)); try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: next }, null, 2)) } catch { /* ignore invalid CAD */ }; setSelectedId(null); setSelectedIds([]); transform.detach() }
         return
       }
@@ -394,7 +402,8 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
     }
     window.addEventListener('keydown', onKeyDown)
 
-    const selected = selectedId ? roots.get(selectedId) : undefined
+    const currentSelectedId = selectedIdRef.current
+    const selected = currentSelectedId ? roots.get(currentSelectedId) : undefined
     if (selected && editable) transform.attach(selected)
     else transform.detach()
 
@@ -446,7 +455,7 @@ function CadViewport({ cadData, onCadChange, onPartDrop, cameraStorageKey, edita
       renderer.dispose()
       if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement)
     }
-  }, [showGrid, viewMode, resetView, cadData, selectedId, selectedIds, toolMode, editable, onCadChange, onPartDrop, viewPreset])
+  }, [showGrid, viewMode, resetView, cadData, toolMode, editable, onCadChange, onPartDrop, viewPreset])
 
   const copySelected = () => { const selected = readCadParts(cadData).filter((part, index) => selectedIds.includes(part.id || `part-${index}`) || (selectedIds.length === 0 && (part.id || `part-${index}`) === selectedId)); clipboardRef.current = selected; setContextMenu(null) }
   const pasteCopied = () => { if (onCadChange && clipboardRef.current.length) { const current = readCadParts(cadData); const copies = clipboardRef.current.map((part, index) => ({ ...part, id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `copy-${Date.now()}-${index}`, position: [((part.position?.[0] || 0) + 0.6), part.position?.[1] || 0.58, ((part.position?.[2] || 0) + 0.6)] as [number,number,number] })); try { const parsed = JSON.parse(cadData) as Record<string, unknown>; onCadChange(JSON.stringify({ ...parsed, parts: [...current, ...copies] }, null, 2)); setSelectedIds(copies.map(part => part.id || '')); setSelectedId(copies[0]?.id || null) } catch { /* ignore invalid CAD */ } } setContextMenu(null) }
